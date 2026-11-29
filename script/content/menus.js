@@ -1,5 +1,6 @@
 /** Represents menus in the config screen */
 
+import * as error       from "../util/error.js";
 import * as library     from "../tracks/library.js";
 import * as analyser    from "../audio/analyser.js";
 import * as visualizer  from "../graphics/visualizer.js";
@@ -40,6 +41,14 @@ function handleContentOption(event) {
     if (event.target.type === "checkbox") {
         visualizer[target[0]].options[target[1]].value = event.target.checked;
         preferences.save(`${target[0]}s.${currentContent}.${target[1]}`, event.target.checked);
+    } else if (event.target.tagName === "SELECT") {
+        visualizer[target[0]].options[target[1]].value = parseInt(event.target.value);
+        preferences.save(`${target[0]}s.${currentContent}.${target[1]}`, parseInt(event.target.value));
+    } else {
+        throw error.custom(
+            "menus.handleContentOption",
+            "Option " + `${target[0]}s.${currentContent}.${target[1]}` + " not recognized; changes not applied."
+        );
     }
 
     visualizer.setupContent();

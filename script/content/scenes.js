@@ -62,62 +62,36 @@ const theme = {
 const debugData = {
     title: "View Data",
 
-    options: { },
+    options: {
+        bucket: {
+            title: "Data Bucket",
+            value: preferences.load("scenes.debugData.bucket", 0),
+            default: 0,
+            choices: ["Analyzer Buffer", "Standard", "Bass", "Mid", "Treble"]
+        }
+    },
 
     padding: 32,
+    buckets: ["buffer", "standard", "bass", "mid", "treble"],
+    bucket: "buffer",
+    bucketText: "",
+    dataObj: { },
 
-    setup: function() { },
+    setup: function() {
+        this.dataObj = {};
+        this.bucket = this.buckets[this.options.bucket.value];
+        this.dataObj[this.bucket] = ["data", "averageAmplitude", "averageFrequency"];
+        this.bucketText = this.options.bucket.choices[this.options.bucket.value] +
+            " ( " + analyser.size[this.bucket] + " / " + analyser.size.buffer + " )";
+    },
 
     frame: function() { // TODO: Show all data fields
         draw.clear();
-        let data = analyser.getData({
-            buffer: ["data"],
-            standard: ["data"],
-            treble: ["averageAmplitude"]
-        });
+        let data = analyser.getData(this.dataObj)[this.bucket];
         let leftNudge = this.padding;
-        let topNudge = this.padding;
+        let topNudge = this.padding * 3;
 
-        // Standard data
-
-        draw.setFill("oklch(0.5 0 0 / 1)");
-        draw.ctx.fillText(
-            `Standard  ( ${analyser.size.standard} )`,
-            leftNudge,
-            topNudge - 6
-        );
-        
-        draw.setFill("oklch(0.25 0 0 / 1)");
-        draw.ctx.fillRect(
-            leftNudge,
-            topNudge,
-            analyser.size.standard,
-            -1
-        );
-
-        draw.fillBars(
-            [
-                leftNudge,
-                topNudge + 256
-            ],
-            [
-                analyser.size.standard,
-                -256
-            ],
-            -1, 1,
-            data.standard.data
-        );
-
-        leftNudge += analyser.size.standard + this.padding;
-
-        // Treble average amplitude
-        
-        draw.setFill("oklch(0.5 0 0 / 1)");
-        draw.ctx.fillText(
-            `Treble`,
-            leftNudge,
-            topNudge - 6
-        );
+        // Average Amplitude
 
         draw.setFill("oklch(0.25 0 0 / 1)");
         draw.ctx.fillRect(
@@ -127,37 +101,33 @@ const debugData = {
             -1
         );
 
-        draw.setFill(visualizer.theme.mix(data.treble.averageAmplitude));
+        draw.setFill(visualizer.theme.mix(data.averageAmplitude, 0));
         draw.ctx.fillRect(
             leftNudge,
             topNudge + 256,
             this.padding,
-            data.treble.averageAmplitude * -1 - 1
+            data.averageAmplitude * -1 - 1
         );
 
         leftNudge += this.padding * 2;
 
-        // Buffer data
-
+        // Bucket Name & Length
+        
         draw.setFill("oklch(0.5 0 0 / 1)");
         draw.ctx.fillText(
-            `Buffer Data  ( ${analyser.size.buffer} )`,
-            leftNudge,
+            this.bucketText,
+            leftNudge + 6,
             topNudge - 6
         );
 
+        // Bucket Data
+        
         draw.setFill("oklch(0.25 0 0 / 1)");
         draw.ctx.fillRect(
             leftNudge,
             topNudge,
-            analyser.size.buffer,
+            analyser.size[this.bucket],
             -1
-        );
-        draw.ctx.fillRect(
-            leftNudge + analyser.size.standard,
-            topNudge,
-            1,
-            256
         );
 
         draw.fillBars(
@@ -166,15 +136,41 @@ const debugData = {
                 topNudge + 256
             ],
             [
-                analyser.size.buffer,
+                analyser.size[this.bucket],
                 -256
             ],
             -1, 1,
-            data.buffer.data
+            data.data
         );
 
-        leftNudge = this.padding;
-        topNudge += 256 + this.padding;
+        topNudge += this.padding + 256;
+
+        // Average Frequency
+
+        draw.setFill("oklch(0.25 0 0 / 1)");
+        draw.ctx.fillRect(
+            leftNudge - 1,
+            topNudge,
+            1,
+            this.padding
+        );
+        draw.ctx.fillRect(
+            leftNudge + analyser.size[this.bucket],
+            topNudge,
+            1,
+            this.padding
+        );
+
+        draw.setFill(visualizer.theme.mix(
+            255,
+            data.averageFrequency / analyser.size[this.bucket]
+        ));
+        draw.ctx.fillRect(
+            leftNudge + data.averageFrequency,
+            topNudge,
+            1,
+            this.padding
+        );
     }
 }
 
@@ -264,7 +260,7 @@ const bars = {
             let trebleDec = trebleData / 255;
 
             let trebleTop = trebleHints.space * 2;
-            let trebleFactor = height * -0.1 * (trebleHints.space + 1);
+            let trebleFactor = height * -0.2;
             let treblePush = trebleDec * trebleFactor;
             let trebleWidth = analyser.size.standard * (trebleHints.width + trebleHints.space) - trebleHints.space;
             let trebleHeight = Math.max(trebleHints.space, 1);

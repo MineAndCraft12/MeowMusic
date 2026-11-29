@@ -1,13 +1,16 @@
 /** Utilities for mathematical calculations */
 
 export {
-    Tau,
+    Tau, halfPi,
 
     clamp,
 
     sinusoid,
+
     average, weightedAverage,
-    presenceSensitiveAverage
+    presenceSensitiveAverage,
+    loudnessSensitiveAverage,
+    dualSensitivityAverage
 }
 
 
@@ -18,6 +21,12 @@ export {
  * @type {number}
  */
 const Tau = Math.PI * 2;
+
+/**
+ * Equal to Pi over 2
+ * @type {number}
+ */
+const halfPi = Math.PI / 2;
 
 
 // Basic Calculations
@@ -84,7 +93,7 @@ function average(values) {
  * @param {Array.<number>} values - An array of numbers
  * @returns {number}
  */
-function weightedAverage(values) {
+function weightedAverage(values, fallback) {
     let avg = 0;
     let weight = 0;
 
@@ -94,7 +103,7 @@ function weightedAverage(values) {
     }
 
     if (weight === 0) {
-        return values.length / 2;
+        return fallback;
     } else {
         return avg / weight;
     }
@@ -103,11 +112,16 @@ function weightedAverage(values) {
 /**
  * Calculates the average value from an array of values, adjusted for sensitivity to nonzero values.
  * 
- * Any nonzero value has a substantial impact. Large values have minimal impact over small values.
+ * Any nonzero value has a substantial impact. Higher sensitivities raise small values to have a more similar impact to large values.
+ * 
+ * For example, at (1 / 2) large values still stand out from small values.
+ * But at (1 / 256) large values and small values will have nearly the same effect.
+ * 
+ * Choose a low sensitivity if you still want varying loudness to be a factor, or a high one if you only care whether any loudness exists at all.
  * 
  * @param {Array.<number>} values - An array of numbers
  * @param {number} max - The maximum value that could appear in values
- * @param {number} sensitivity - A fraction `(1 / x)` where `x` increases sensitivity
+ * @param {number} sensitivity - A fraction i.e. `(1 / x)` where `x` increases sensitivity
  * @returns {number}
  */
 function presenceSensitiveAverage(values, max, sensitivity) {
@@ -120,4 +134,41 @@ function presenceSensitiveAverage(values, max, sensitivity) {
     }
 
     return avg / values.length;
+}
+
+/**
+ * Calculates the average value from an array of values, adjusted for sensitivity to loud values.
+ * 
+ * Be gentle with sensitivity; a value too high can cause one spike to overpower the entire average.
+ * 
+ * @param {Array.<number>} values - An array of numbers
+ * @param {number} sensitivity - A number which determines loudness sensitivity
+ * @returns 
+ */
+function loudnessSensitiveAverage(values, sensitivity) {
+    let avg = 0;
+    
+    for (let value = 0; value < values.length; value++) {
+        avg += Math.pow(values[value], sensitivity);
+    }
+
+    return Math.pow(avg / values.length, 1 / sensitivity);
+}
+
+/**
+ * Averages the result of the presenceSensitiveAverage and the loudnessSensitiveAverage.
+ * 
+ * Good if you need to emphasize loud spikes and wide sweeps at the same time.
+ * 
+ * @param {Array.<number>} values - An array of numbers
+ * @param {number} max - The maximum value that could appear in values
+ * @param {number} presenceSensitivity - A fraction i.e. `(1 / x)` where `x` increases presence sensitivity
+ * @param {number} loudnessSensitivity - A number which determines loudness sensitivity
+ * @returns 
+ */
+function dualSensitivityAverage(values, max, presenceSensitivity, loudnessSensitivity) {
+    return (
+        presenceSensitiveAverage(values, max, presenceSensitivity) +
+        loudnessSensitiveAverage(values,      loudnessSensitivity)
+    ) / 2;
 }

@@ -1,4 +1,4 @@
-/** represents the audio frequency analyser */
+/** Represents the audio frequency analyser ("analyzer" in user interface) */
 
 import * as calc        from "../util/calc.js";
 import * as effects     from  "./effects.js";
@@ -64,6 +64,11 @@ const buckets = {
         rangeAtEnd: false,
         data: new Uint8Array(size.buffer),
 
+        // High sensitivity to wide ranges of quiet values, combined with very high sensitivity to small spikes of loud values.
+        // End result: roughly matches my perception of the track's total loudness
+        averageAmplitudeModifier: "dualSensitivityAverage",
+        averageAmplitudeLoudnessSensitivity: 64,
+        averageAmplitudePresenceSensitivity: 1 / 32,
         averageAmplitude: 0,
         averageFrequency: 0,
         
@@ -80,6 +85,12 @@ const buckets = {
         data: new Array(size.standard),
         amplitudeModifier: "sinusoid",
 
+        // Some sensitivity to wide ranges of quiet values, combined with medium sensitivity to small spikes of loud values.
+        // I'm not entirely satisfied with this... feels like it hangs out in the middle too often.
+        // Maybe I'm taking the wrong approach. But this is the best I can do with what I've prepared for now.
+        averageAmplitudeModifier: "dualSensitivityAverage",
+        averageAmplitudeLoudnessSensitivity: 8,
+        averageAmplitudePresenceSensitivity: 1 / 2,
         averageAmplitude: 0,
         averageFrequency: 0,
 
@@ -95,6 +106,7 @@ const buckets = {
         rangeAtEnd: false,
         data: new Array(size.bass),
 
+        // A standard average seems to work best here.
         averageAmplitude: 0,
         averageFrequency: 0,
 
@@ -110,6 +122,11 @@ const buckets = {
         rangeAtEnd: true,
         data: new Array(size.mid),
 
+        // Slight sensitivity to wide ranges of quiet values, combined with high sensitivity to small spikes of loud values.
+        // End result: Loudness of peaks are emphasized while wider pads and such still have a noticeable impact.
+        averageAmplitudeModifier: "dualSensitivityAverage",
+        averageAmplitudeLoudnessSensitivity: 32,
+        averageAmplitudePresenceSensitivity: 1 / 1.5,
         averageAmplitude: 0,
         averageFrequency: 0,
         
@@ -125,8 +142,10 @@ const buckets = {
         rangeAtEnd: true,
         data: new Array(size.treble),
 
+        // High sensitivity to low values, emphasises wide spreads of unfocused loudness.
+        // End result: mostly ignores sharp spikes of leads but responds well to snares, cymbals, etc
         averageAmplitudeModifier: "presenceSensitiveAverage",
-        averageAmplitudeSensitivity: 1 / 4,
+        averageAmplitudeSensitivity: 1 / 16,
         averageAmplitude: 0,
         averageFrequency: 0,
 
@@ -261,9 +280,29 @@ function renderData(bucket, selected) {
                 // Presence Sensitive Average
                 if (buckets[bucket].averageAmplitudeModifier === "presenceSensitiveAverage") {
                     buckets[bucket].averageAmplitude =
-                        calc.presenceSensitiveAverage(buckets[bucket].data, 255, buckets[bucket].averageAmplitudeSensitivity);
+                        calc.presenceSensitiveAverage(
+                            buckets[bucket].data, 255,
+                            buckets[bucket].averageAmplitudeSensitivity
+                        );
 
-                // Fallback to standard average
+                // Loudness Sensitive Average
+                } else if (buckets[bucket].averageAmplitudeModifier === "loudnessSensitiveAverage") {
+                    buckets[bucket].averageAmplitude =
+                        calc.loudnessSensitiveAverage(
+                            buckets[bucket].data,
+                            buckets[bucket].averageAmplitudeSensitivity
+                        );
+
+                // Dual Sensitivity Average
+                } else if (buckets[bucket].averageAmplitudeModifier === "dualSensitivityAverage") {
+                    buckets[bucket].averageAmplitude =
+                        calc.dualSensitivityAverage(
+                            buckets[bucket].data, 255,
+                            buckets[bucket].averageAmplitudePresenceSensitivity,
+                            buckets[bucket].averageAmplitudeLoudnessSensitivity
+                        );
+
+                // Fallback to standard average if not recognized
                 } else {
                     buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
                 }
@@ -273,7 +312,8 @@ function renderData(bucket, selected) {
             }
 
         } else if (selected === "averageFrequency") {
-            buckets[bucket].averageFrequency = calc.weightedAverage(buckets[bucket].data);
+            // Fall back to the last known frequency if needed; somewhat mitigates wide jumps when audio is quiet.
+            buckets[bucket].averageFrequency = calc.weightedAverage(buckets[bucket].data, buckets[bucket].averageFrequency);
         }
 
         buckets[bucket].frame[selected] = visualizer.frameCount;

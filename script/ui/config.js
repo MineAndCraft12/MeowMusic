@@ -208,6 +208,26 @@ function show(menuName) {
                                 )
                             );
 
+                        // Select option
+                        } else if (current.options[option].hasOwnProperty("choices")) {
+                            fieldset.appendChild(
+                                ui.createParagraphContainer(
+                                    ["config-container", "config-select-input"],
+                                    [
+                                        ui.createLabel(
+                                            current.options[option].title + ": ",
+                                            `${menu[item].target}-${option}`
+                                        ),
+                                        ui.createSelectInput(
+                                            `${menu[item].target}-${option}`,
+                                            current.options[option].value,
+                                            current.options[option].choices,
+                                            menu[item].onchange
+                                        )
+                                    ]
+                                )
+                            );
+
                         // Unrecognized option
                         } else {
                             fieldset.appendChild(
