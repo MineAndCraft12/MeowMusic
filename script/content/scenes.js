@@ -45,11 +45,49 @@ const theme = {
         }
 
         let bottom = canvas.height - top;
+        let inverseSize = 1 / size;
+        let rectifier = inverseSize * 255;
 
-        for (var frequency = 0; frequency < size; frequency++) {
-            for (var amplitude = 0; amplitude < size; amplitude++) {
-                draw.setFill(visualizer.theme.mix(amplitude / size * 255, frequency / size));
-                draw.ctx.fillRect(left + frequency, bottom - amplitude, 1, 1);
+        // This looks repetitive and I don't like it, but it is more efficient.
+
+        if (visualizer.theme.usesFrequency) {
+            // Theme uses frequency and amplitude; draw pixels
+            if (visualizer.theme.usesAmplitude) {
+                for (let frequency = 0; frequency < size; frequency++) {
+                    for (let amplitude = 0; amplitude < size; amplitude++) {
+                        draw.ctx.fillStyle = visualizer.theme.mix(
+                            amplitude * rectifier,
+                            frequency * inverseSize
+                        );
+                        draw.ctx.fillRect(
+                            left   + frequency,
+                            bottom - amplitude,
+                            1, 1
+                        );
+                    }
+                }
+
+            // Theme only uses frequency; draw columns
+            } else {
+                for (let frequency = 0; frequency < size; frequency++) {
+                    draw.ctx.fillStyle = visualizer.theme.mix(255, frequency * inverseSize);
+                    draw.ctx.fillRect(left + frequency, top, 1, size);
+                }
+            }
+
+        } else {
+            // Theme only uses amplitude; draw rows
+            for (let amplitude = 0; amplitude < size; amplitude++) {
+                draw.ctx.fillStyle = visualizer.theme.mix(
+                    amplitude * rectifier,
+                    0
+                );
+                draw.ctx.fillRect(
+                    left,
+                    bottom - amplitude,
+                    size,
+                    1
+                );
             }
         }
     },
@@ -194,12 +232,24 @@ const bars = {
 
     peaks: null,
     peakFrames: null,
+    bobberTime: 15,
+    bobberSpeed: 1,
+
+    left: 0,
+    base: 0,
+    width: 0,
+    height: 0,
     foot: -1 / 5,
     ratio: 5 / 6,
 
     setup: function() {
         this.peaks = new Uint8Array(analyser.size.standard);
         this.peakFrames = new Array(analyser.size.standard);
+
+        this.left = canvas.width * 0.1;
+        this.base = canvas.height * 0.75;
+        this.width = canvas.width * 0.8;
+        this.height = canvas.height * -0.5;
     },
 
     frame: function() {
@@ -209,17 +259,9 @@ const bars = {
             standard: ["data"]
         }).standard.data;
 
-        let left = canvas.width * 0.1;
-        let base = canvas.height * 0.75;
-        let width = canvas.width * 0.8;
-        let height = canvas.height * -0.5;
-
         let trebleHints;
 
         if (this.options.bobbers.value) {
-            // Bobber frames at 60fps
-            let bobberTime = 15;
-            let bobberSpeed = 1;
 
             for (let bobber = 0; bobber < analyser.size.standard; bobber++) {
                 // If bobber has been pushed up, reset it.
@@ -229,24 +271,24 @@ const bars = {
                 // If the bobber isn't at the bottom...
                 } else if (this.peaks[bobber] > 0) {
                     // If it's been floating longer than desired...
-                    let waitFrames = bobberTime * visualizer.delta;
+                    let waitFrames = this.bobberTime * visualizer.delta;
                     if (visualizer.frameCount - this.peakFrames[bobber] > waitFrames) {
                         // Fall.
-                        this.peaks[bobber] = Math.max(this.peaks[bobber] - bobberSpeed * visualizer.delta, 0);
+                        this.peaks[bobber] = Math.max(this.peaks[bobber] - this.bobberSpeed * visualizer.delta, 0);
                     }
                 }
             }
 
             trebleHints = draw.fillBars(
-                [left, base],
-                [width, height],
+                [this.left, this.base],
+                [this.width, this.height],
                 this.foot, this.ratio,
                 data, this.peaks
             );
         } else {
             trebleHints = draw.fillBars(
-                [left, base],
-                [width, height],
+                [this.left, this.base],
+                [this.width, this.height],
                 this.foot, this.ratio,
                 data
             );
@@ -257,18 +299,18 @@ const bars = {
                 treble: ["averageAmplitude"]
             }).treble.averageAmplitude;
 
-            let trebleDec = trebleData / 255;
+            let trebleDecimal = trebleData / 255;
 
             let trebleTop = trebleHints.space * 2;
-            let trebleFactor = height * -0.2;
-            let treblePush = trebleDec * trebleFactor;
+            let trebleFactor = this.height * -0.2;
+            let treblePush = trebleDecimal * trebleFactor;
             let trebleWidth = analyser.size.standard * (trebleHints.width + trebleHints.space) - trebleHints.space;
             let trebleHeight = Math.max(trebleHints.space, 1);
 
-            draw.setFill(visualizer.theme.mix(trebleData, trebleDec));
+            draw.setFill(visualizer.theme.mix(trebleData, trebleDecimal));
             draw.ctx.fillRect(
                 trebleHints.left,
-                Math.round(base + trebleTop + treblePush),
+                Math.round(this.base + trebleTop + treblePush),
                 trebleWidth,
                 trebleHeight
             );

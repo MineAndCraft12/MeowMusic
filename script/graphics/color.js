@@ -205,44 +205,37 @@ function parse(string) {
  * @returns {number} The value at your amount on the gradient
  */
 function gradient(map, amount) {
-    // for each stop on the map...
-    for (let pointer = 0; pointer < map.length; pointer++) {
+    let lastStop = map.length - 1;
 
-        // if the stop is equal to the amount, we're done.
-        if (map[pointer][0] === amount) {
-            return map[pointer][1];
+    // If the first stop is higher than the amount, we're done.
+    if (map[0][0] >= amount) {
+        return map[0][1];
 
-        // if the stop is lower than the amount...
-        } else if (map[pointer][0] < amount) {
-            // if this is the last stop, we're done.
-            if (pointer === map.length - 1) {
-                return map[pointer][1];
-            }
-            // otherwise, loop to the next stop
+    // If the last stop is lower than the amount, we're done.
+    } else if (map[lastStop][0] <= amount) {
+        return map[lastStop][1];
+    }
 
-        // if the stop is higher than the amount...
-        } else {
-            // if this is the first stop, we're done.
-            if (pointer === 0) {
-                return map[pointer][1];
+    // Check each stop on the map...
+    for (let pointer = 1; pointer <= lastStop; pointer++) {
+        let stopB = map[pointer];
 
-            // otherwise, we must calculate the gradient...
-            } else {
-                // Grab our stop points.
-                let stopA = map[pointer - 1];
-                let stopB = map[pointer];
-                // How far between A and B are we?
-                let weight = (  amount - stopA[0]) /
-                             (stopB[0] - stopA[0]);
+        // If this stop is higher than the amount...
+        if (stopB[0] >= amount) {
+            let stopA = map[pointer - 1];
 
-                // Weigh the stops based on how close we are to them.
-                return stopA[1] * (1 - weight) +
-                       stopB[1] *      weight;
-            }
+            // Start at the first stop's color, then add...
+            return stopA[1] +
+                // ... the distance between each stop's color, but only...
+                (stopB[1] - stopA[1]) * (
+                    // ... as far as the amount is between each stop's position.
+                    (  amount - stopA[0]) /
+                    (stopB[0] - stopA[0])
+                )
         }
     }
 
     // If by some crazy circumstances the loop failed, I probably earned this.
     console.warn({map, amount});
-    throw error.custom("color.gradient", "That gradient map is leaking colors! Failed to calculate the gradient.");
+    throw error.custom("color.gradient", "This gradient map is leaking colors! Failed to calculate the gradient.");
 }

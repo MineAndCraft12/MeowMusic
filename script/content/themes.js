@@ -52,7 +52,10 @@ const legacy = {
         }
     },
 
-    mix: function(amplitude) { // this theme does not use frequency
+    usesAmplitude: true,
+    usesFrequency: false,
+
+    mix: function(amplitude) {
         let red;
         let alpha;
 
@@ -124,6 +127,9 @@ const meowmusic = {
         }
     },
 
+    usesAmplitude: true,
+    usesFrequency: false,
+
     mix: function(amplitude) { // this theme does not use frequency
         let alpha;
 
@@ -174,6 +180,9 @@ const rainbow = {
             this.currentAlpha = this.map.a1;
         }
     },
+
+    usesAmplitude: true,
+    usesFrequency: true,
 
     mix: function(amplitude, frequency) {
         return color.create("hsl", [
