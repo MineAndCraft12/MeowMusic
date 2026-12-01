@@ -4,6 +4,7 @@ import * as analyser    from "../audio/analyser.js";
 import * as canvas      from "../ui/canvas.js";
 import * as visualizer  from "../graphics/visualizer.js";
 import * as draw        from "../graphics/draw.js";
+import * as themes      from  "./themes.js";
 import * as preferences from  "./preferences.js";
 
 export {
@@ -17,6 +18,7 @@ export {
 /** Displays a graph of possible colors from the theme */
 const theme = {
     title: "View Theme",
+    theme: themes.rainbow,
 
     options: {
         fullSize: {
@@ -99,6 +101,7 @@ const theme = {
 /** Displays various graphs of audio data values */
 const debugData = {
     title: "View Data",
+    theme: themes.meowmusic,
 
     options: {
         bucket: {
@@ -216,6 +219,7 @@ const debugData = {
 /** A series of bars with bobbers and a treble bar */
 const bars = {
     title: "Bars",
+    theme: themes.meowmusic,
 
     options: {
         bobbers: {

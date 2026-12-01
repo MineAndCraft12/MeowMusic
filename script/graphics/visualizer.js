@@ -136,7 +136,7 @@ let ready = false;
 function setup() {
     draw.registerRenderingContext();
     ready = true;
-    setTheme(preferences.load("visualizer.theme") || "meowmusic");
+    setTheme(preferences.load("visualizer.theme") || "automatic");
     setScene(preferences.load("visualizer.scene") || "bars");
     requestAnimationFrame(frame);
 }

@@ -1,16 +1,42 @@
 /** Represents visualizer color themes */
 
 import * as color       from "../graphics/color.js";
+import * as visualizer  from "../graphics/visualizer.js";
 import * as preferences from  "./preferences.js";
 
 export {
+    automatic,
     legacy, meowmusic,
     rainbow,
 }
 
 
-// AaronOS Legacy
+// Automatic
+const automatic = {
+    title: "Automatic",
 
+    options: { },
+
+    current: null,
+
+    setup: function() {
+        this.current = visualizer.scene.theme;
+        this.usesAmplitude = this.current.usesAmplitude;
+        this.usesFrequency = this.current.usesFrequency;
+
+        this.current.setup();
+    },
+
+    usesAmplitude: true,
+    usesFrequency: true,
+
+    mix: function(amplitude, frequency) {
+        return this.current.mix(amplitude, frequency);
+    }
+}
+
+
+// AaronOS Legacy
 const legacy = {
     title: "AaronOS Legacy",
 
@@ -84,7 +110,6 @@ const legacy = {
 
 
 // MeowMusic
-
 const meowmusic = {
     title: "MeowMusic",
 
@@ -151,7 +176,6 @@ const meowmusic = {
 
 
 // Rainbow
-
 const rainbow = {
     title: "Rainbow",
 

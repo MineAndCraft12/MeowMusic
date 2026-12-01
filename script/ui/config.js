@@ -179,6 +179,11 @@ function show(menuName) {
                 case "options":
                     current = visualizer[menu[item].target];
 
+                    // Special case: Automatic theme shows options for another theme.
+                    if (current === themes.automatic) {
+                        current = themes.automatic.current;
+                    }
+
                     fieldset = ui.createFieldset(
                         `${menu[item].title}: <i>${current.title}</i>`,
                         ["config-fieldset"],
