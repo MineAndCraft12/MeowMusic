@@ -180,8 +180,9 @@ function show(menuName) {
                     current = visualizer[menu[item].target];
 
                     // Special case: Automatic theme shows options for another theme.
+                    // If auto theme hasn't been set up yet, fallback to visualizer scene's theme
                     if (current === themes.automatic) {
-                        current = themes.automatic.current;
+                        current = themes.automatic.current || visualizer.scene.theme;
                     }
 
                     fieldset = ui.createFieldset(

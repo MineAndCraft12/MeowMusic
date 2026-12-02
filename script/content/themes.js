@@ -11,9 +11,10 @@ export {
 }
 
 
-// Automatic
+/** Selects a theme based on the visualizer */
 const automatic = {
     title: "Automatic",
+    name: "automatic",
 
     options: { },
 
@@ -36,9 +37,10 @@ const automatic = {
 }
 
 
-// AaronOS Legacy
+/** The classic theme from aOS */
 const legacy = {
     title: "AaronOS Legacy",
+    name: "legacy",
 
     options: {
         style: {
@@ -109,9 +111,10 @@ const legacy = {
 };
 
 
-// MeowMusic
+/** Blue, then Green, then Red at the peak */
 const meowmusic = {
     title: "MeowMusic",
+    name: "meowmusic",
 
     options: {
         style: {
@@ -175,9 +178,10 @@ const meowmusic = {
 };
 
 
-// Rainbow
+/** Frequency-dependent hue */
 const rainbow = {
     title: "Rainbow",
+    name: "rainbow",
 
     options: {
         alpha: {

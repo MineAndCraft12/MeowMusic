@@ -6,7 +6,8 @@ import * as visualizer from  "./visualizer.js";
 export {
     ctx, registerRenderingContext,
     clear, setStroke, setFill,
-    fillBar, fillBars
+    fillBar, fillBars,
+    fillGrid, fillProgress
 }
 
 
@@ -55,7 +56,7 @@ function setFill(newColor) {
 }
 
 
-// Tools
+// Helpers: Bars
 
 /**
  * Calculates common values across multiple bars in a set.
@@ -132,6 +133,9 @@ function drawBar(calculated, heightDimension, totalIndices, index, amount, bobbe
     }
 }
 
+
+// Exports: Bars
+
 /**
  * Draws one vertical bar with automatic color as if it were part of a `draw.fillBars` set.
  * Maximum data value is 255.
@@ -187,4 +191,31 @@ function fillBars(position, dimensions, foot, ratio, values, bobbers) {
     }
 
     return calculated;
+}
+
+
+// Helpers: Levels
+
+
+// Exports: Levels
+
+function fillGrid(position, dimensions, ratio, amplitudes, frequencies, alphas) {
+    // TODO: Implement
+}
+
+function fillProgress(position, dimensions, centered, amplitude, frequency) {
+    let leftNudge = 0;
+    let width = Math.max(Math.round(amplitude / 255 * dimensions[0]), 2);
+
+    if (centered) {
+        leftNudge = Math.round((dimensions[0] - width) * 0.5);
+    }
+
+    ctx.fillStyle = visualizer.theme.mix(amplitude, frequency);
+    ctx.fillRect(
+        Math.round(position[0]) + leftNudge,
+        Math.round(position[1]),
+        width,
+        Math.round(dimensions[1])
+    )
 }

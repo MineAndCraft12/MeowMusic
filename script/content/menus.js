@@ -37,12 +37,20 @@ function handleLibraryChange(event) {
 function handleContentOption(event) {
     let target = event.target.name.split("-");
     let currentContent = visualizer[`${target[0]}Str`];
+    let saveTarget = visualizer[target[0]];
+
+    // If automatic theme, find the correct actual theme
+    if (target[0] === "theme" && currentContent === "automatic") {
+        // visualizer.theme === themes.automatic
+        currentContent = visualizer.theme.current.name;
+        saveTarget = visualizer.theme.current;
+    }
 
     if (event.target.type === "checkbox") {
-        visualizer[target[0]].options[target[1]].value = event.target.checked;
+        saveTarget.options[target[1]].value = event.target.checked;
         preferences.save(`${target[0]}s.${currentContent}.${target[1]}`, event.target.checked);
     } else if (event.target.tagName === "SELECT") {
-        visualizer[target[0]].options[target[1]].value = parseInt(event.target.value);
+        saveTarget.options[target[1]].value = parseInt(event.target.value);
         preferences.save(`${target[0]}s.${currentContent}.${target[1]}`, parseInt(event.target.value));
     } else {
         throw error.custom(
