@@ -113,11 +113,12 @@ const zz_debugData = {
         }
     },
 
-    padding: 32,
+    dataObj: { },
     buckets: ["buffer", "standard", "bass", "mid", "treble"],
     bucket: "buffer",
     bucketText: "",
-    dataObj: { },
+
+    padding: 32,
 
     setup: function() {
         this.dataObj = {};
@@ -217,23 +218,56 @@ const zz_debugData = {
 }
 
 
-/** A series of bars with bobbers and a treble bar */
+/** A series of bars with bobbers and an overflow bar */
 const bars = {
     title: "Bars",
     theme: themes.meowmusic,
 
     options: {
+        bucket: {
+            title: "Frequency Range",
+            value: preferences.load("scenes.bars.bucket", 0),
+            default: 0,
+            choices: ["Default - Bass & Mids", "Bass Only", "Mids Only", "Treble Only (Requires 720p)", "Full Range (Requires 2160p 4K)"]
+        },
+        overflow: {
+              title: "Overflow Bar",
+              value: preferences.load("scenes.bars.overflow", true),
+            default: true
+        },
         bobbers: {
               title: "Use Bobbers",
               value: preferences.load("scenes.bars.bobbers", false),
             default: false
-        },
-        treble: {
-              title: "Treble Footer",
-              value: preferences.load("scenes.bars.treble", true),
-            default: true
         }
     },
+
+    dataObj: { },
+    buckets: ["standard", "bass", "mid", "treble", "buffer"],
+    bucket: "standard",
+    dataObjects: [
+        {
+            standard: ["data"],
+            treble: ["averageAmplitude", "averageFrequency"]
+        },
+        {
+            bass: ["data"],
+            mid: ["averageAmplitude", "averageFrequency"],
+            treble: ["averageAmplitude", "averageFrequency"]
+        },
+        {
+            mid: ["data"],
+            bass: ["averageAmplitude", "averageFrequency"],
+            treble: ["averageAmplitude", "averageFrequency"]
+        },
+        {
+            treble: ["data"],
+            standard: ["averageAmplitude", "averageFrequency"]
+        },
+        {
+            buffer: ["data"]
+        }
+    ],
 
     peaks: null,
     peakFrames: null,
@@ -249,6 +283,9 @@ const bars = {
     ratio: 5 / 6,
 
     setup: function() {
+        this.bucket = this.buckets[this.options.bucket.value];
+        this.dataObj = this.dataObjects[this.options.bucket.value];
+
         this.peaks = new Uint8Array(analyser.size.standard);
         this.peakFrames = new Array(analyser.size.standard);
 
@@ -261,18 +298,16 @@ const bars = {
     frame: function() {
         draw.clear();
 
-        let data = analyser.getData({
-            standard: ["data"]
-        }).standard.data;
+        let data = analyser.getData(this.dataObj);
 
-        let trebleHints;
+        let overflowHints;
 
         if (this.options.bobbers.value) {
 
-            for (let bobber = 0; bobber < analyser.size.standard; bobber++) {
+            for (let bobber = 0; bobber < analyser.size[this.bucket]; bobber++) {
                 // If bobber has been pushed up, reset it.
-                if (data[bobber] >= this.peaks[bobber]) {
-                    this.peaks[bobber] = data[bobber];
+                if (data[this.bucket].data[bobber] >= this.peaks[bobber]) {
+                    this.peaks[bobber] = data[this.bucket].data[bobber];
                     this.peakFrames[bobber] = visualizer.frameCount;
                 // If the bobber isn't at the bottom...
                 } else if (this.peaks[bobber] > 0) {
@@ -285,40 +320,53 @@ const bars = {
                 }
             }
 
-            trebleHints = draw.fillBars(
+            overflowHints = draw.fillBars(
                 [this.left, this.base],
                 [this.width, this.height],
                 this.foot, this.ratio,
-                data, this.peaks
+                data[this.bucket].data, this.peaks
             );
         } else {
-            trebleHints = draw.fillBars(
+            overflowHints = draw.fillBars(
                 [this.left, this.base],
                 [this.width, this.height],
                 this.foot, this.ratio,
-                data
+                data[this.bucket].data
             );
         }
 
-        if (this.options.treble.value) {
-            let trebleData = analyser.getData({
-                treble: ["averageAmplitude"]
-            }).treble.averageAmplitude;
+        // If overflow enabled and bucket is not full range...
+        if (this.options.overflow.value && this.bucket !== "buffer") {
+            let totalOverflows = 0;
+            let overflowAmplitude = 0;
+            let overflowFrequency = 0;
 
-            let trebleDecimal = trebleData / 255;
+            // Average the overflows
+            for (let bucket in this.dataObjects[this.options.bucket.value]) {
+                if (bucket !== this.bucket) {
+                    overflowAmplitude += data[bucket].averageAmplitude;
+                    overflowFrequency += data[bucket].averageFrequency;
+                    totalOverflows++;
+                }
+            }
+            overflowAmplitude /= totalOverflows;
+            overflowFrequency /= totalOverflows;
 
-            let trebleTop = trebleHints.space * 2;
-            let trebleFactor = this.height * -0.2;
-            let treblePush = trebleDecimal * trebleFactor;
-            let trebleWidth = analyser.size.standard * (trebleHints.width + trebleHints.space) - trebleHints.space;
-            let trebleHeight = Math.max(trebleHints.space, 1);
+            let overflowDecimal = overflowAmplitude / 255;
 
-            draw.setFill(visualizer.theme.mix(trebleData, trebleDecimal));
+            // Positioning
+            let overflowTop = overflowHints.space * 2;
+            let overflowFactor = this.height * -0.2;
+            let overflowPush = overflowDecimal * overflowFactor;
+            let overflowWidth = analyser.size[this.bucket] * (overflowHints.width + overflowHints.space) - overflowHints.space;
+            let overflowHeight = Math.max(overflowHints.space, 1);
+
+            draw.setFill(visualizer.theme.mix(overflowAmplitude, overflowFrequency));
             draw.ctx.fillRect(
-                trebleHints.left,
-                Math.round(this.base + trebleTop + treblePush),
-                trebleWidth,
-                trebleHeight
+                overflowHints.left,
+                Math.round(this.base + overflowTop + overflowPush),
+                overflowWidth,
+                overflowHeight
             );
         }
     }
@@ -353,7 +401,7 @@ const levels = {
 
     buckets: ["bass", "mid", "treble"],
     frequencies: [0, 0, 0],
-    
+
     panelsPerSide: 7,
     panels: 11,
     dataPerPanel: 255 / 6,
