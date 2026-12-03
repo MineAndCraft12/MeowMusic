@@ -56,12 +56,12 @@ function setFill(newColor) {
 }
 
 
-// Helpers: Bars
+// Helpers
 
 /**
  * Calculates common values across multiple bars in a set.
  * 
- * Helper function for `fillBar` and `fillBars`.
+ * Values returned: width, space, footHeight, left, top
  * 
  * @param {[number, number]} position - Starting (x, y) position for the set.
  * @param {[number, number]} dimensions - Width and height of the set.
@@ -87,8 +87,6 @@ function calculateBars(position, dimensions, foot, ratio, totalIndices) {
 
 /**
  * Draws a single bar in a set.
- * 
- * Helper function for `fillBar` and `fillBars`.
  * 
  * @param {Object} calculated - Common values from `calculateBars`
  * @param {number} heightDimension - Height of the set.
@@ -134,7 +132,7 @@ function drawBar(calculated, heightDimension, totalIndices, index, amount, bobbe
 }
 
 
-// Exports: Bars
+// Exports
 
 /**
  * Draws one vertical bar with automatic color as if it were part of a `draw.fillBars` set.
@@ -193,14 +191,51 @@ function fillBars(position, dimensions, foot, ratio, values, bobbers) {
     return calculated;
 }
 
-
-// Helpers: Levels
-
-
-// Exports: Levels
-
+/**
+ * Draws a full set of rectangles in a grid with specified amplitudes, frequencies, and alphas.
+ * 
+ * Always aligns to integer positions. Negative dimensions are permitted.
+ * 
+ * Parameters `amplitudes`, `frequencies`, and `alphas` must have identical dimensions.
+ * 
+ * @param {[number, number]} position - Starting (x, y) position for the grid.
+ * @param {[number, number]} dimensions - Width and height of the grid.
+ * @param {number} ratio - Ratio of rectangle size to empty space between rectangles.
+ * @param {Array.<Array.<number>>} amplitudes - A 2D array (`array[y][x]` with values clamped 0 - 255) of amplitudes for each rectangle.
+ * @param {Array.<Array.<number>>} frequencies - A 2D array (`array[y][x]` with values clamped 0 - 1) of frequencies for each rectangle.
+ * @param {Array.<Array.<number>>} alphas - A 2D array (`array[y][x]` with values clamped 0 - 1) of alphas for each rectangle.
+ */
 function fillGrid(position, dimensions, ratio, amplitudes, frequencies, alphas) {
-    // TODO: Implement
+    let totalHorizontal = amplitudes[0].length;
+    let totalVertical = amplitudes.length;
+
+    // Horizontal-like (width, left, etc) in calculatedVertical are actually vertical-like (height, top, etc)
+    let calculatedHorizontal = calculateBars(position, dimensions, 0, ratio, totalHorizontal);
+    let calculatedVertical = calculateBars(
+        [position[1], position[0]],
+        [dimensions[1], dimensions[0]],
+        0, ratio, totalVertical
+    );
+
+    for (let y = 0; y < totalVertical; y++) {
+        let offsetVertical =  y * (calculatedVertical.width + calculatedVertical.space);
+
+        for (let x = 0; x < totalHorizontal; x++) {
+            let offsetHorizontal = x * (calculatedHorizontal.width + calculatedHorizontal.space);
+
+            ctx.globalAlpha = alphas[y][x];
+            ctx.fillStyle = visualizer.theme.mix(amplitudes[y][x], frequencies[y][x]);
+            
+            ctx.fillRect(
+                calculatedHorizontal.left + offsetHorizontal,
+                calculatedVertical.left + offsetVertical,
+                calculatedHorizontal.width,
+                calculatedVertical.width
+            );
+        }
+    }
+
+    ctx.globalAlpha = 1;
 }
 
 function fillProgress(position, dimensions, centered, amplitude, frequency) {

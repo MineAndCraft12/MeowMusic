@@ -1,5 +1,6 @@
 /** Represents visualizer scenes */
 
+import * as calc        from "../util/calc.js";
 import * as analyser    from "../audio/analyser.js";
 import * as canvas      from "../ui/canvas.js";
 import * as visualizer  from "../graphics/visualizer.js";
@@ -350,9 +351,13 @@ const levels = {
     levelOffset: 0,
     levelHeight: 0,
 
-    ratio: 2 / 3,
     buckets: ["bass", "mid", "treble"],
     frequencies: [0, 0, 0],
+    
+    panelsPerSide: 7,
+    panels: 11,
+    dataPerPanel: 255 / 6,
+    panelRatio: 3 / 4,
 
     setup: function() {
         this.left = canvas.width * 0.1;
@@ -362,6 +367,9 @@ const levels = {
 
         this.levelOffset = 1 / 3 * this.height;
         this.levelHeight = 1 / 4 * this.height;
+
+        this.panels = this.panelsPerSide * 2 + 1;
+        this.dataPerPanel = 255 / (this.panelsPerSide + 1),
 
         // Originally [0, 0.5, 1] but this means bass and treble are the same color.
         // So instead I'm using the middle of each bucket's range
@@ -375,6 +383,7 @@ const levels = {
     frame: function() {
         draw.clear();
         let data;
+        let frequencies;
 
         // Frequency Response
         if (this.options.frequency.value && visualizer.theme.usesFrequency) {
@@ -383,6 +392,12 @@ const levels = {
                 mid   : ["averageAmplitude", "averageFrequency"],
                 treble: ["averageAmplitude", "averageFrequency"]
             });
+
+            frequencies = [
+                data.bass  .averageFrequency / analyser.size.bass,
+                data.mid   .averageFrequency / analyser.size.mid,
+                data.treble.averageFrequency / analyser.size.treble
+            ];
         
         // No Frequency
         } else {
@@ -391,22 +406,12 @@ const levels = {
                 mid   : ["averageAmplitude"],
                 treble: ["averageAmplitude"]
             });
+
+            frequencies = this.frequencies;
         }
 
         // Simple style
         if (this.options.style.value) {
-            let frequencies;
-
-            if (this.options.frequency.value && visualizer.theme.usesFrequency) {
-                frequencies = [
-                    data.bass  .averageFrequency / analyser.size.bass,
-                    data.mid   .averageFrequency / analyser.size.mid,
-                    data.treble.averageFrequency / analyser.size.treble
-                ];
-            } else {
-                frequencies = this.frequencies;
-            }
-
             for (let bucket in this.buckets) {
                 draw.fillProgress(
                     [
@@ -425,7 +430,59 @@ const levels = {
 
         // Retro style
         } else {
-            // TODO: Implement
+            let alphas = [
+                new Array(this.panels),
+                new Array(this.panels),
+                new Array(this.panels)
+            ];
+            let amplitudes = [
+                new Array(this.panels),
+                new Array(this.panels),
+                new Array(this.panels)
+            ];
+            let panelFrequencies = [
+                new Array(this.panels),
+                new Array(this.panels),
+                new Array(this.panels)
+            ];
+
+            for (let bucket in this.buckets) {
+                for (let panel = 0; panel <= this.panelsPerSide; panel++) {
+                    // Panel 0 is the center; use the counter to mirror both sides of the grid.
+                    let currentPanels = [
+                        this.panelsPerSide - panel,
+                        this.panelsPerSide + panel
+                    ]
+
+                    // Clamp strength within this panel's reaction range...
+                    let strength = calc.clamp(
+                        data[this.buckets[bucket]].averageAmplitude - (this.dataPerPanel * panel),
+                        0,
+                        this.dataPerPanel
+                    // Convert to decimal between 0 - 1
+                    ) / this.dataPerPanel;
+
+                    alphas[bucket][currentPanels[0]] = strength;
+                    alphas[bucket][currentPanels[1]] = strength;
+
+                    let amplitude = panel / this.panelsPerSide * 255;
+
+                    amplitudes[bucket][currentPanels[0]] = amplitude;
+                    amplitudes[bucket][currentPanels[1]] = amplitude;
+
+                    panelFrequencies[bucket][currentPanels[0]] = frequencies[bucket];
+                    panelFrequencies[bucket][currentPanels[1]] = frequencies[bucket];
+                }
+            }
+
+            draw.fillGrid(
+                [this.left, this.base],
+                [this.width, this.height],
+                this.panelRatio,
+                amplitudes,
+                panelFrequencies,
+                alphas
+            );
         }
     }
 };
