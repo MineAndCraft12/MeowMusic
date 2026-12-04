@@ -2,7 +2,7 @@
 
 import * as modal from "../ui/modal.js";
 
-export { load, save }
+export { load, save, clear }
 
 
 // Variables
@@ -81,4 +81,12 @@ function save(key, value) {
             function() { }
         );
     }
+}
+
+/**
+ * Erases all preferences and restarts MeowMusic.
+ */
+function clear() {
+    localStorage.removeItem("MeowMusic_Preferences");
+    location.reload();
 }

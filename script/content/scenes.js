@@ -228,7 +228,18 @@ const bars = {
             title: "Frequency Range",
             value: preferences.load("scenes.bars.bucket", 0),
             default: 0,
-            choices: ["Default - Bass & Mids", "Bass Only", "Mids Only", "Treble Only (Requires 720p)", "Full Range (Requires 2160p 4K)"]
+            choices: [
+                "Default - Bass & Mids",
+                "Bass Only",
+                "Mids Only",
+                "Treble Only (Requires 2160p 4K)",
+                "Full Range (Requires 2160p 4K)"
+            ]
+        },
+        centered: {
+            title: "Centered",
+            value: preferences.load("scenes.bars.centered", false),
+            default: false
         },
         overflow: {
               title: "Overflow Bar",
@@ -286,8 +297,8 @@ const bars = {
         this.bucket = this.buckets[this.options.bucket.value];
         this.dataObj = this.dataObjects[this.options.bucket.value];
 
-        this.peaks = new Uint8Array(analyser.size.standard);
-        this.peakFrames = new Array(analyser.size.standard);
+        this.peaks = new Uint8Array(analyser.size[this.bucket]);
+        this.peakFrames = new Array(analyser.size[this.bucket]);
 
         this.left = canvas.width * 0.1;
         this.base = canvas.height * 0.75;
@@ -320,20 +331,22 @@ const bars = {
                 }
             }
 
-            overflowHints = draw.fillBars(
+            draw.fillBobbers(
                 [this.left, this.base],
                 [this.width, this.height],
                 this.foot, this.ratio,
-                data[this.bucket].data, this.peaks
-            );
-        } else {
-            overflowHints = draw.fillBars(
-                [this.left, this.base],
-                [this.width, this.height],
-                this.foot, this.ratio,
-                data[this.bucket].data
+                this.peaks,
+                false, this.options.centered.value
             );
         }
+
+        overflowHints = draw.fillBars(
+            [this.left, this.base],
+            [this.width, this.height],
+            this.foot, this.ratio,
+            data[this.bucket].data,
+            false, this.options.centered.value
+        );
 
         // If overflow enabled and bucket is not full range...
         if (this.options.overflow.value && this.bucket !== "buffer") {
@@ -363,11 +376,20 @@ const bars = {
 
             draw.setFill(visualizer.theme.mix(overflowAmplitude, overflowFrequency));
             draw.ctx.fillRect(
-                overflowHints.left,
+                overflowHints.parallel,
                 Math.round(this.base + overflowTop + overflowPush),
                 overflowWidth,
                 overflowHeight
             );
+
+            if (this.options.centered.value) {
+                draw.ctx.fillRect(
+                    overflowHints.parallel,
+                    Math.round(this.base + this.height + overflowHints.footLength - overflowTop - overflowPush),
+                    overflowWidth,
+                    overflowHeight
+                );
+            }
         }
     }
 };

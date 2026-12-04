@@ -6,6 +6,7 @@ import * as analyser    from "../audio/analyser.js";
 import * as visualizer  from "../graphics/visualizer.js";
 import * as view        from "../ui/view.js";
 import * as config      from "../ui/config.js";
+import * as modal       from "../ui/modal.js";
 import * as preferences from  "./preferences.js";
 
 export {
@@ -82,9 +83,25 @@ function handleContentSelect(event) {
     }
 }
 
+/**
+ * Event handler for changing Analyser Level of Detail
+ * 
+ * @param {Event} event 
+ */
 function handleAnalyserLOD(event) {
     analyser.setBufferExponent(parseInt(event.target.value) + 8);
     preferences.save("analyser.bufferExponent", parseInt(event.target.value) + 8);
+}
+
+/**
+ * Event handler for restoring default settings
+ */
+function handleClearPreferences() {
+    modal.promptChoice(
+        preferences.clear,
+        "Are you sure you want to restore the default settings?\n\nThis action is permanent.",
+        ["Erase my preferences"]
+    );
 }
 
 
@@ -180,6 +197,15 @@ const help = {
             "Workaround 1: Select a folder with a fewer audio files.",
             "Workaround 2: Visit MeowMusic on PC instead."
         ]
+    },
+
+    restoreDefaults: {
+        title: "Restore Default Settings",
+        type: "button",
+        
+        details: "Erase your saved preferences for a fresh start.",
+        text: "Restore Defaults",
+        onclick: handleClearPreferences
     },
 
     community: {

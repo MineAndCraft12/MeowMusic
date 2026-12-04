@@ -6,7 +6,9 @@ import * as visualizer from  "./visualizer.js";
 export {
     ctx, registerRenderingContext,
     clear, setStroke, setFill,
+    setAlpha, resetAlpha,
     fillBar, fillBars,
+    fillBobber, fillBobbers,
     fillGrid, fillProgress
 }
 
@@ -55,79 +57,153 @@ function setFill(newColor) {
     ctx.fillStyle = newColor;
 }
 
+/**
+ * Sets the global alpha.
+ * @param {number} newAlpha - Alpha between 0 - 1
+ */
+function setAlpha(newAlpha) {
+    ctx.globalAlpha = newAlpha;
+}
+
+/** Resets the global alpha to default. */
+function resetAlpha() {
+    ctx.globalAlpha = 1;
+}
+
 
 // Helpers
 
 /**
  * Calculates common values across multiple bars in a set.
  * 
- * Values returned: width, space, footHeight, left, top
+ * Values returned: width, space, footLength, parallel, perpendicular
  * 
  * @param {[number, number]} position - Starting (x, y) position for the set.
  * @param {[number, number]} dimensions - Width and height of the set.
  * @param {number} foot - Extra length at the beginning of the bar.
  * @param {number} ratio - Ratio of bar width to empty space.
  * @param {number} totalIndices - Total length of the set.
- * @returns {Object} width, space, footHeight, left, top
+ * @param {boolean?} vertical - `true` for vertical spacing instead of horizontal.
+ * @returns {Object} width, space, footLength, parallel, perpendicular
  */
-function calculateBars(position, dimensions, foot, ratio, totalIndices) {
-    let width = Math.round(dimensions[0] / totalIndices * ratio);
-    let space = Math.round(dimensions[0] / totalIndices * (1 - ratio));
+function calculatePositioning(position, dimensions, foot, ratio, totalIndices, vertical) {
+    let parallel = 0;
+    let perpendicular = 1;
+
+    if (vertical) {
+        parallel = 1;
+        perpendicular = 0;
+    }
+
+    let width = Math.round(dimensions[parallel] / totalIndices * ratio);
+    let space = Math.round(dimensions[parallel] / totalIndices * (1 - ratio));
     // Since we round to integers the total width is not precise; offset to account for this.
-    let nudge = Math.round(((width + space) * totalIndices - dimensions[0]) / 2);
+    let nudge = Math.round(((width + space) * totalIndices - dimensions[parallel]) / 2);
 
     return {
         width: width,
         space: space,
-        footHeight: Math.round(width * foot),
-        left: Math.round(position[0]) - nudge,
-        top: Math.round(position[1])
+        footLength: Math.round(width * foot),
+        parallel: Math.round(position[parallel]) - nudge,
+        perpendicular: Math.round(position[perpendicular])
     };
 }
 
 /**
  * Draws a single bar in a set.
  * 
- * @param {Object} calculated - Common values from `calculateBars`
- * @param {number} heightDimension - Height of the set.
+ * @param {Object} positioning - Common values from `calculatePositioning`
+ * @param {number} maxLength - How long a bar could be if `amount` were 255.
  * @param {number} totalIndices - Total length of the set.
  * @param {number} index - Index of this bar in the set.
  * @param {number} amount - Value of this bar in the set.
- * @param {number|undefined} bobber - An optional bobber on top of the bar.
+ * @param {boolean?} vertical - `true` for a vertical bar instead of horizontal.
+ * @param {boolean?} centered - `true` for a centered bar.
  */
-function drawBar(calculated, heightDimension, totalIndices, index, amount, bobber) {
-    let offset = index * (calculated.width + calculated.space);
-    let height = Math.round(amount / 255 * heightDimension);
+function drawBar(positioning, maxLength, totalIndices, index, amount, vertical, centered) {
+    let offset = index * (positioning.width + positioning.space);
+    let length = Math.round(amount / 255 * maxLength);
 
-    if (bobber != null) {
-        let bobberTop = Math.round(bobber / 255 * heightDimension);
+    let nudge = 0;
+    if (centered) {
+        nudge = Math.round(0.5 * (maxLength - length) - (0.5 * positioning.footLength));
+    }
 
-        // Draw the bobber
-        ctx.fillStyle = visualizer.theme.mix(bobber, index / (totalIndices - 1));
+    setFill(visualizer.theme.mix(amount, index / (totalIndices - 1)));
+    if (vertical) {
         ctx.fillRect(
-            calculated.left + offset,
-            calculated.top + bobberTop,
-            calculated.width,
-            calculated.footHeight
-        );
-
-        // Draw the bar (minus foot because bobber is the foot)
-        ctx.fillStyle = visualizer.theme.mix(amount, index / (totalIndices - 1));
-        ctx.fillRect(
-            calculated.left + offset,
-            calculated.top,
-            calculated.width,
-            height
+            positioning.perpendicular + nudge,
+            positioning.parallel + offset,
+            positioning.footLength + length,
+            positioning.width
         );
     } else {
-        // Draw the bar
-        ctx.fillStyle = visualizer.theme.mix(amount, index / (totalIndices - 1));
         ctx.fillRect(
-            calculated.left + offset,
-            calculated.top,
-            calculated.width,
-            calculated.footHeight + height
+            positioning.parallel + offset,
+            positioning.perpendicular + nudge,
+            positioning.width,
+            positioning.footLength + length
         );
+    }
+}
+
+/**
+ * Draws a single bobber in a set.
+ * 
+ * @param {Object} positioning - Common values from `calculatePositioning`
+ * @param {number} maxLength - How long a supposed bar could be if `amount` were 255.
+ * @param {number} totalIndices - Total length of the set.
+ * @param {number} index - Index of this bobber in the set.
+ * @param {number} amount - Value of this bobber in the set.
+ * @param {boolean?} centered - `true` for two bobbers around a centered supposed bar.
+ * @param {boolean?} vertical - `true` for a vertical supposed bar instead of horizontal.
+ */
+function drawBobber(positioning, maxLength, totalIndices, index, amount, vertical, centered) {
+    let offset = index * (positioning.width + positioning.space);
+    let barLength = Math.round(amount / 255 * maxLength);
+
+    let nudge = 0;
+    let nudge2 = 0;
+    if (centered) {
+        let halfFoot = 0.5 * positioning.footLength;
+        nudge = 0.5 * (maxLength - length);
+        nudge2 = Math.round(nudge + halfFoot);
+        nudge  = Math.round(nudge - halfFoot);
+        barLength = Math.round(barLength * 0.5);
+    }
+
+    setFill(visualizer.theme.mix(amount, index / (totalIndices - 1)));
+    if (vertical) {
+        ctx.fillRect(
+            positioning.perpendicular + nudge + barLength,
+            positioning.parallel + offset,
+            positioning.footLength,
+            positioning.width
+        );
+    } else {
+        ctx.fillRect(
+            positioning.parallel + offset,
+            positioning.perpendicular + nudge + barLength,
+            positioning.width,
+            positioning.footLength
+        );
+    }
+    if (centered) {
+        if (vertical) {
+            ctx.fillRect(
+                positioning.perpendicular + nudge - barLength,
+                positioning.parallel + offset,
+                positioning.footLength,
+                positioning.width
+            );
+        } else {
+            ctx.fillRect(
+                positioning.parallel + offset,
+                positioning.perpendicular + nudge - barLength,
+                positioning.width,
+                positioning.footLength
+            );
+        }
     }
 }
 
@@ -136,7 +212,6 @@ function drawBar(calculated, heightDimension, totalIndices, index, amount, bobbe
 
 /**
  * Draws one vertical bar with automatic color as if it were part of a `draw.fillBars` set.
- * Maximum data value is 255.
  * 
  * Always aligns to integer positions. Negative dimensions and foot are permitted.
  * 
@@ -146,23 +221,53 @@ function drawBar(calculated, heightDimension, totalIndices, index, amount, bobbe
  * @param {number} ratio - Ratio of bar width to empty space.
  * @param {number} totalIndices - Total length of the set.
  * @param {number} index - Index of this bar in the set.
- * @param {number} amount - Value of this bar in the set.
- * @param {number|undefined} bobber - An optional bobber on top of the bar.
- * @returns {Object} Calculations used for the bars - width, space, footHeight, left, top
+ * @param {number} amount - Value of this bar in the set (0 - 255).
+ * @param {boolean?} vertical - `true` for a vertical bar instead of horizontal.
+ * @param {boolean?} centered - `true` for a centered bar.
+ * @returns {Object} Calculations used for the bars - width, space, footLength, parallel, perpendicular
  */
-function fillBar(position, dimensions, foot, ratio, totalIndices, index, amount, bobber) {
-    let calculated = calculateBars(position, dimensions, foot, ratio, totalIndices);
+function fillBar(position, dimensions, foot, ratio, totalIndices, index, amount, vertical, centered) {
+    let positioning = calculatePositioning(position, dimensions, foot, ratio, totalIndices, vertical);
 
     drawBar(
-        calculated,
-        dimensions[1], totalIndices, index, amount, bobber
+        positioning, dimensions[1],
+        totalIndices, index, amount,
+        vertical, centered
     );
 
-    return calculated;
+    return positioning;
 }
 
 /**
- * Draws a full set of vertical bars with automatic color. Maximum data value is 255.
+ * Draws one bobber for vertical bars with automatic color as if it were part of a `draw.fillBars` set.
+ * 
+ * Always aligns to integer positions. Negative dimensions and foot are permitted.
+ * 
+ * @param {[number, number]} position - Starting (x, y) position for the set.
+ * @param {[number, number]} dimensions - Width and height of the set.
+ * @param {number} foot - Extra length at the beginning of the supposed bar.
+ * @param {number} ratio - Ratio of bobber width to empty space.
+ * @param {number} totalIndices - Total length of the set.
+ * @param {number} index - Index of this bobber in the set.
+ * @param {number} amount - Value of this bobber in the set (0 - 255).
+ * @param {boolean?} vertical - `true` for a vertical supposed bar instead of horizontal.
+ * @param {boolean?} centered - `true` for two bobbers around a centered supposed bar.
+ * @returns {Object} Calculations used for the bobbers - width, space, footLength, parallel, perpendicular
+ */
+function fillBobber(position, dimensions, foot, ratio, totalIndices, index, amount, vertical, centered) {
+    let positioning = calculatePositioning(position, dimensions, foot, ratio, totalIndices);
+
+    drawBobber(
+        positioning, dimensions[1],
+        totalIndices, index, amount,
+        vertical, centered
+    );
+
+    return positioning;
+}
+
+/**
+ * Draws a full set of vertical bars with automatic color.
  * 
  * Always aligns to integer positions. Negative dimensions and foot are permitted.
  * 
@@ -170,25 +275,53 @@ function fillBar(position, dimensions, foot, ratio, totalIndices, index, amount,
  * @param {[number, number]} dimensions - Width and height of the set.
  * @param {number} foot - Extra length at the beginning of each bar.
  * @param {number} ratio - Ratio of bar width to empty space.
- * @param {Array.<number>} values - A set of values to render into bars.
- * @returns {Object} Calculations used for the bars - width, space, footHeight, left, top
+ * @param {Array.<number>} values - A set of values (0 - 255) to render into bars.
+ * @param {boolean?} vertical - `true` for vertical bars instead of horizontal.
+ * @param {boolean?} centered - `true` for centered bars.
+ * @returns {Object} Calculations used for the bars - width, space, footLength, parallel, perpendicular
  */
-function fillBars(position, dimensions, foot, ratio, values, bobbers) {
+function fillBars(position, dimensions, foot, ratio, values, vertical, centered) {
     let totalIndices = values.length;
-    let calculated = calculateBars(position, dimensions, foot, ratio, totalIndices);
-    let useBobbers = (bobbers != null);
+    let positioning = calculatePositioning(position, dimensions, foot, ratio, totalIndices, vertical);
 
-    if (useBobbers) {
-        for (var index = 0; index < totalIndices; index++) {
-            drawBar(calculated, dimensions[1], totalIndices, index, values[index], bobbers[index]);
-        }
-    } else {
-        for (var index = 0; index < totalIndices; index++) {
-            drawBar(calculated, dimensions[1], totalIndices, index, values[index]);
-        }
+    for (var index = 0; index < totalIndices; index++) {
+        drawBar(
+            positioning, dimensions[1],
+            totalIndices, index, values[index],
+            vertical, centered
+        );
     }
 
-    return calculated;
+    return positioning;
+}
+
+/**
+ * Draws a full set of vertical bobbers with automatic color.
+ * 
+ * Always aligns to integer positions. Negative dimensions and foot are permitted.
+ * 
+ * @param {[number, number]} position - Starting (x, y) position for the set.
+ * @param {[number, number]} dimensions - Width and height of the set.
+ * @param {number} foot - Extra length at the beginning of each supposed bar.
+ * @param {number} ratio - Ratio of bobber width to empty space.
+ * @param {Array.<number>} values - A set of values (0 - 255) to render into bobbers.
+ * @param {boolean?} vertical - `true` for vertical supposed bars instead of horizontal.
+ * @param {boolean?} centered - `true` for pairs of bobbers around centered supposed bars.
+ * @returns {Object} Calculations used for the bobbers - width, space, footLength, parallel, perpendicular
+ */
+function fillBobbers(position, dimensions, foot, ratio, values, vertical, centered) {
+    let totalIndices = values.length;
+    let positioning = calculatePositioning(position, dimensions, foot, ratio, totalIndices, vertical);
+
+    for (var index = 0; index < totalIndices; index++) {
+        drawBobber(
+            positioning, dimensions[1],
+            totalIndices, index, values[index],
+            vertical, centered
+        );
+    }
+
+    return positioning;
 }
 
 /**
@@ -209,35 +342,34 @@ function fillGrid(position, dimensions, ratio, amplitudes, frequencies, alphas) 
     let totalHorizontal = amplitudes[0].length;
     let totalVertical = amplitudes.length;
 
-    // Horizontal-like (width, left, etc) in calculatedVertical are actually vertical-like (height, top, etc)
-    let calculatedHorizontal = calculateBars(position, dimensions, 0, ratio, totalHorizontal);
-    let calculatedVertical = calculateBars(
-        [position[1], position[0]],
-        [dimensions[1], dimensions[0]],
-        0, ratio, totalVertical
-    );
+    let positioningHorizontal = calculatePositioning(position, dimensions, 0, ratio, totalHorizontal);
+    let positioningVertical = calculatePositioning(position, dimensions, 0, ratio, totalVertical, true);
 
     for (let y = 0; y < totalVertical; y++) {
-        let offsetVertical =  y * (calculatedVertical.width + calculatedVertical.space);
+        let offsetVertical =  y * (positioningVertical.width + positioningVertical.space);
 
         for (let x = 0; x < totalHorizontal; x++) {
-            let offsetHorizontal = x * (calculatedHorizontal.width + calculatedHorizontal.space);
+            let offsetHorizontal = x * (positioningHorizontal.width + positioningHorizontal.space);
 
-            ctx.globalAlpha = alphas[y][x];
-            ctx.fillStyle = visualizer.theme.mix(amplitudes[y][x], frequencies[y][x]);
-            
-            ctx.fillRect(
-                calculatedHorizontal.left + offsetHorizontal,
-                calculatedVertical.left + offsetVertical,
-                calculatedHorizontal.width,
-                calculatedVertical.width
-            );
+            if (alphas[y][x] > 0) {
+                setAlpha(alphas[y][x]);
+                setFill(visualizer.theme.mix(amplitudes[y][x], frequencies[y][x]));
+                
+                ctx.fillRect(
+                    positioningHorizontal.parallel + offsetHorizontal,
+                    positioningVertical.parallel + offsetVertical,
+                    positioningHorizontal.width,
+                    positioningVertical.width
+                );
+            }
         }
     }
 
-    ctx.globalAlpha = 1;
+    resetAlpha();
 }
 
+// This is just a horizontal bar with a custom frequency...
+// TODO: Allow bars to have a custom frequency and get rid of this.
 function fillProgress(position, dimensions, centered, amplitude, frequency) {
     let leftNudge = 0;
     let width = Math.max(Math.round(amplitude / 255 * dimensions[0]), 2);
@@ -246,7 +378,7 @@ function fillProgress(position, dimensions, centered, amplitude, frequency) {
         leftNudge = Math.round((dimensions[0] - width) * 0.5);
     }
 
-    ctx.fillStyle = visualizer.theme.mix(amplitude, frequency);
+    setFill(visualizer.theme.mix(amplitude, frequency));
     ctx.fillRect(
         Math.round(position[0]) + leftNudge,
         Math.round(position[1]),

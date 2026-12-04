@@ -292,6 +292,30 @@ function show(menuName) {
                     }
                     break;
 
+                case "button":
+                    node.appendChild(
+                        ui.createFieldset(
+                            menu[item].title,
+                            ["config-fieldset"],
+                            [
+                                ui.createParagraphContainer(
+                                    ["config-container", "config-button-input"],
+                                    [dom.create("button", {
+                                        text: menu[item].text,
+                                        eventListeners: {
+                                            click: menu[item].onclick
+                                        }
+                                    })]
+                                ),
+                                ui.createParagraphContainer(
+                                    ["config-container", "config-simple"],
+                                    [ui.createParagraph(menu[item].details)]
+                                )
+                            ]
+                        )
+                    );
+                    break;
+
                 case "select":
                     node.appendChild(
                         ui.createFieldset(
