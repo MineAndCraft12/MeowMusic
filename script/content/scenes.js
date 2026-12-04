@@ -300,10 +300,20 @@ const bars = {
         this.peaks = new Uint8Array(analyser.size[this.bucket]);
         this.peakFrames = new Array(analyser.size[this.bucket]);
 
-        this.left = canvas.width * 0.1;
-        this.base = canvas.height * 0.75;
-        this.width = canvas.width * 0.8;
-        this.height = canvas.height * -0.5;
+        this.left = canvas.width * 0.075;
+        this.width = canvas.width * 0.85;
+        
+        if (this.options.overflow.value) {
+            this.base = canvas.height * 0.8;
+            if (this.options.centered.value) {
+                this.height = canvas.height * -0.6;
+            } else {
+                this.height = canvas.height * -0.675;
+            }
+        } else {
+            this.base = canvas.height * 0.875;
+            this.height = canvas.height * -0.75;
+        }
     },
 
     frame: function() {
@@ -368,7 +378,7 @@ const bars = {
             let overflowDecimal = overflowAmplitude / 255;
 
             // Positioning
-            let overflowTop = overflowHints.space * 2;
+            let overflowTop = overflowHints.space;
             let overflowFactor = this.height * -0.2;
             let overflowPush = overflowDecimal * overflowFactor;
             let overflowWidth = analyser.size[this.bucket] * (overflowHints.width + overflowHints.space) - overflowHints.space;
@@ -430,10 +440,15 @@ const levels = {
     panelRatio: 3 / 4,
 
     setup: function() {
-        this.left = canvas.width * 0.1;
-        this.base = canvas.height * 0.75;
-        this.width = canvas.width * 0.8;
-        this.height = canvas.height * -0.5;
+        this.left = canvas.width * 0.075;
+        this.width = canvas.width * 0.85;
+        this.base = canvas.height * 0.875;
+        this.height = canvas.height * -0.75;
+
+        this.left = canvas.width * 0.075;
+        this.base = canvas.height * 0.875;
+        this.width = canvas.width * 0.85;
+        this.height = canvas.height * -0.75;
 
         this.levelOffset = 1 / 3 * this.height;
         this.levelHeight = 1 / 4 * this.height;

@@ -184,10 +184,15 @@ const rainbow = {
     name: "rainbow",
 
     options: {
-        alpha: {
-            title: "Fade to Black",
-              value: preferences.load("themes.rainbow.alpha", false),
-            default: false
+        fade: {
+            title: "Fade Style",
+            value: preferences.load("themes.rainbow.fade", 1),
+            default: 1,
+            choices: [
+                "Don't Fade",
+                "Fade to Dim",
+                "Fade to Black"
+            ]
         }
     },
 
@@ -202,10 +207,10 @@ const rainbow = {
     currentAlpha: undefined,
 
     setup: function() {
-        if (this.options.alpha.value) {
-            this.currentAlpha = this.map.a2;
-        } else {
+        if (this.options.fade.value === 1) {
             this.currentAlpha = this.map.a1;
+        } else if (this.options.fade.value === 2) {
+            this.currentAlpha = this.map.a2;
         }
     },
 
@@ -213,11 +218,20 @@ const rainbow = {
     usesFrequency: true,
 
     mix: function(amplitude, frequency) {
-        return color.create("hsl", [
-            color.gradient(this.map.h, frequency),
-            "100%",
-            "50%",
-            color.gradient(this.currentAlpha, amplitude)
-        ]);
+        if (this.options.fade.value) {
+            return color.create("hsl", [
+                color.gradient(this.map.h, frequency),
+                "100%",
+                "50%",
+                color.gradient(this.currentAlpha, amplitude)
+            ]);
+        } else {
+            return color.create("hsl", [
+                color.gradient(this.map.h, frequency),
+                "100%",
+                "50%",
+                "1"
+            ]);
+        }
     }
 };
