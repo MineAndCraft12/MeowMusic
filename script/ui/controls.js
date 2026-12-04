@@ -122,7 +122,7 @@ function updateVolumeIcon() {
     } else if (effects.volume < 0.001) {
         newVolumeIcon = "off";
 
-    } else if (effects.volume <= 0.5) {
+    } else if (effects.volume < 0.5) {
         newVolumeIcon = "low";
     }
 
@@ -172,7 +172,7 @@ function createButton(parent, id, eventListener, float) {
  * @param {string|undefined} float - Optional "left" or "right"
  * @returns 
  */
-function createSlider(id, eventListener, initial, float) {
+function createSlider(id, eventListener, initial, step, float) {
     // Button floats left or right
     if (float) {
         return dom.create("input", {
@@ -183,7 +183,7 @@ function createSlider(id, eventListener, initial, float) {
                 type: "range",
                 min: 0,
                 max: 1,
-                step: "any",
+                step: step,
                 value: initial
             }
         });
@@ -198,7 +198,7 @@ function createSlider(id, eventListener, initial, float) {
                 type: "range",
                 min: 0,
                 max: 1,
-                step: "any",
+                step: step,
                 value: initial
             }
         });
@@ -224,7 +224,7 @@ nodeTop.appendChild(titleContainer);
 createButton(nodeBottom, "play", transport.togglePlaying, "left");
 
 createButton(nodeBottom, "mute",   effects.toggleMute,                 "left");
-volumeBar = createSlider("volume", effects.setVolume,  effects.volume, "left");
+volumeBar = createSlider("volume", effects.setVolume,  effects.volume, 0.05, "left");
 nodeBottom.appendChild(volumeBar);
 updateVolumeIcon();
 
@@ -235,6 +235,6 @@ createButton(nodeBottom, "config",     setConfig,             "right");
 createButton(nodeBottom, "fullscreen", view.toggleFullscreen, "right");
 
 // Bottom Controls - Seek Bar
-seekBar = createSlider("seek", transport.setTime, 0);
+seekBar = createSlider("seek", transport.setTime, 0, "any");
 nodeBottom.appendChild(seekBar);
 updateSeekBar();
