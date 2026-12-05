@@ -1,15 +1,18 @@
 /** Represents the music library and playlist */
 
-import * as transport from  "./transport.js";
-import * as catalog   from "../ui/catalog.js";
+import * as transport   from  "./transport.js";
+import * as catalog     from "../ui/catalog.js";
+import * as preferences from "../content/preferences.js";
 
 export {
     ready,
     tracklist, directory, playlist,
     loadDirectory,
+    renameTracks,
     trackInfoFromPlaylist,
     playlistIndexFromPath,
-    toggleShuffle, getShuffle
+    toggleShuffle, getShuffle,
+    options
 }
 
 
@@ -74,6 +77,11 @@ let directory = {};
  * ]
  */
 let playlist = [];
+
+const options = {
+    extensions: preferences.load("library.extensions", 1),
+    shuffleTitles: preferences.load("library.shuffleTitles", 1)
+};
 
 
 // Shuffle Controls
@@ -145,6 +153,7 @@ function storeTrack(list, path, file) {
     // If we're looking at a file, create its entry
     } else {
         let fileMetaHints = file.webkitRelativePath.split("/");
+        let title;
         let album = "";
         let artist = "";
 
@@ -155,7 +164,8 @@ function storeTrack(list, path, file) {
             album = fileMetaHints[0];
         }
 
-        let  title = file.name.substring(0, file.name.lastIndexOf("."));
+        title = file.name;
+        list[file.name] = file.webkitRelativePath;
 
         tracklist[file.webkitRelativePath] = {
             title: title,
@@ -166,8 +176,6 @@ function storeTrack(list, path, file) {
                 artist: artist
             })
         };
-
-        list[file.name] = file.webkitRelativePath;
     }
 }
 
@@ -183,6 +191,65 @@ function sortFiles(fileA, fileB) {
         sensitivity: "base",
         numeric: true
     });
+}
+
+/**
+ * Sets track titles and extensions based on `options.extensions`
+ */
+function renameTracks() {
+    // Never show extensions
+    if (options.extensions === 0) {
+        for (let track = 0; track < playlist.length; track++) {
+            let trackInfo = trackInfoFromPlaylist(track);
+            let newTitle = playlist[track].substring(
+                playlist[track].lastIndexOf("/") + 1,
+                playlist[track].lastIndexOf(".")
+            );
+
+            trackInfo.title = newTitle;
+            trackInfo.meta.title = newTitle;
+        }
+
+    // Always show extensions
+    } else if (options.extensions === 2) {
+        for (let track = 0; track < playlist.length; track++) {
+            let trackInfo = trackInfoFromPlaylist(track);
+            let newTitle = playlist[track].substring(playlist[track].lastIndexOf("/") + 1);
+
+            trackInfo.title = newTitle;
+            trackInfo.meta.title = newTitle;
+        }
+
+    // Show extensions for duplicates
+    } else {
+        let foundNames = {};
+
+        for (let track = 0; track < playlist.length; track++) {
+            let trackInfo = trackInfoFromPlaylist(track);
+            let newTitle;
+            let ambiguous = playlist[track].substring(0, playlist[track].lastIndexOf("."));
+
+            if (foundNames.hasOwnProperty(ambiguous)) {
+                let foundTrack = foundNames[ambiguous];
+                let otherInfo = trackInfoFromPlaylist(foundTrack);
+                let otherTitle = playlist[foundTrack].substring(playlist[foundTrack].lastIndexOf("/") + 1);
+
+                otherInfo.title = otherTitle;
+                otherInfo.meta.title = otherTitle;
+
+                newTitle = playlist[track].substring(playlist[track].lastIndexOf("/") + 1);
+            } else {
+                newTitle = playlist[track].substring(
+                    playlist[track].lastIndexOf("/") + 1,
+                    playlist[track].lastIndexOf(".")
+                );
+            }
+
+            foundNames[ambiguous] = track;
+            trackInfo.title = newTitle;
+            trackInfo.meta.title = newTitle;
+        }
+    }
 }
 
 /**
@@ -210,6 +277,7 @@ function loadDirectory(uploadedFiles) {
 
     buildPlaylist();
     if (playlist.length > 0) {
+        renameTracks();
         catalog.clearUI();
         catalog.buildUI();
         ready = true;

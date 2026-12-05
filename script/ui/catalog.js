@@ -82,10 +82,29 @@ function clearUI() {
  * @param {number} index - Playlist track index for click handler
  */
 function buildTrackUI(parent, index) {
+    let title = library.trackInfoFromPlaylist(index).title;
+
+    if (library.getShuffle() & library.options.shuffleTitles > 0) {
+        let path = library.playlist[index].substring(
+            library.playlist[index].indexOf("/") + 1,
+            library.playlist[index].lastIndexOf("/")
+        ).split("/");
+        path.push(title);
+
+        // Separate dirs by /
+        if (library.options.shuffleTitles === 1) {
+            title = path.join(" / ");
+
+        // Separate dirs by -
+        } else if (library.options.shuffleTitles === 2) {
+            title = path.join(" - ");
+        }
+    }
+
     parent.appendChild(dom.create("div", {
         id: "track_" + index,
         classList: ["library-item", "library-track-button"],
-        textContent: library.trackInfoFromPlaylist(index).title,
+        textContent: title,
         eventListeners: {click: handleClick}
     }));
 }
@@ -140,7 +159,7 @@ function buildUI() {
         );
 
         for (let item in library.playlist) {
-            buildTrackUI(directoryNode, item);
+            buildTrackUI(directoryNode, item, true);
         }
 
         node.appendChild(directoryNode);

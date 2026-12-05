@@ -6,6 +6,7 @@ import * as analyser    from "../audio/analyser.js";
 import * as visualizer  from "../graphics/visualizer.js";
 import * as view        from "../ui/view.js";
 import * as config      from "../ui/config.js";
+import * as catalog     from "../ui/catalog.js";
 import * as modal       from "../ui/modal.js";
 import * as preferences from  "./preferences.js";
 
@@ -28,6 +29,22 @@ function handleLibraryChange(event) {
     library.loadDirectory(event.target.files);
     config.show();
     view.set("view-library");
+}
+
+/**
+ * Event handler for changing library options
+ * 
+ * @param {Event} event
+ */
+function handleLibraryOption(event) {
+    let target = event.target.id.substring(event.target.id.lastIndexOf("-") + 1);
+    library.options[target] = parseInt(event.target.value);
+
+    library.renameTracks();
+    catalog.clearUI();
+    catalog.buildUI();
+
+    preferences.save(`library.${target}`, parseInt(event.target.value));
 }
 
 /**
@@ -117,7 +134,37 @@ const musiclibrary = {
         details: "Select a folder of audio files from your device.<br><br>" +
             "<i>Your files will not be uploaded to the Internet.</i>",
         onchange: handleLibraryChange
-    }
+    },
+
+    extensions: {
+        title: "File Extensions",
+        type: "select",
+
+        details: "How file extensions (like .mp3) should be displayed on track titles.",
+
+        value: preferences.load("library.extensions", 1),
+        options: [
+            "Never show file extensions",
+            "Only for duplicate titles",
+            "Always show file extensions"
+        ],
+        onchange: handleLibraryOption
+    },
+
+    shuffleTitles: {
+        title: "Shuffle Titles",
+        type: "select",
+
+        details: "How track titles should be displayed in Shuffle mode.",
+
+        value: preferences.load("library.shuffleTitles", 1),
+        options: [
+            "Show track title only",
+            "Show path (Folder / Subfolder / Track)",
+            "Show path (Folder - Subfolder - Track)",
+        ],
+        onchange: handleLibraryOption
+    },
 };
 
 
@@ -171,7 +218,15 @@ const audioAnalyser = {
             "<i>Setting this to 8x or 16x can break the visualizer or make it very lethargic, and is not recommended.</i>",
 
         value: preferences.load("analyser.bufferExponent", 10) - 8,
-        options: ["(1/4x) Very Low", "(1/2x) Low", "(1x) Default", "(2x) High", "(4x) Very High", "(8x) Crazy", "(16x) Insane"],
+        options: [
+            "(1/4x) Very Low",
+            "(1/2x) Low",
+            "(1x) Default",
+            "(2x) High",
+            "(4x) Very High",
+            "(8x) Crazy",
+            "(16x) Insane"
+        ],
         onchange: handleAnalyserLOD
     }
 };
