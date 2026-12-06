@@ -123,7 +123,7 @@ const zz_debugData = {
     setup: function() {
         this.dataObj = {};
         this.bucket = this.buckets[this.options.bucket.value];
-        this.dataObj[this.bucket] = ["data", "averageAmplitude", "averageFrequency"];
+        this.dataObj[this.bucket] = ["data", "averageAmplitude", "amplitudeClimb", "averageFrequency"];
         this.bucketText = this.options.bucket.choices[this.options.bucket.value] +
             " ( " + analyser.size[this.bucket] + " / " + analyser.size.buffer + " )";
     },
@@ -133,6 +133,26 @@ const zz_debugData = {
         let data = analyser.getData(this.dataObj)[this.bucket];
         let leftNudge = this.padding;
         let topNudge = this.padding * 3;
+
+        // Amplitude Climb
+
+        draw.setFill("oklch(0.25 0 0 / 1)");
+        draw.ctx.fillRect(
+            leftNudge,
+            topNudge,
+            this.padding,
+            -1
+        );
+
+        draw.setFill(visualizer.theme.mix(data.amplitudeClimb, 0));
+        draw.ctx.fillRect(
+            leftNudge,
+            topNudge + 256,
+            this.padding,
+            data.amplitudeClimb * -1 - 1
+        );
+
+        leftNudge += this.padding * 2;
 
         // Average Amplitude
 
@@ -238,8 +258,8 @@ const bars = {
         },
         centered: {
             title: "Centered",
-            value: preferences.load("scenes.bars.centered", false),
-            default: false
+            value: preferences.load("scenes.bars.centered", true),
+            default: true
         },
         overflow: {
               title: "Overflow Bar",
@@ -259,21 +279,21 @@ const bars = {
     dataObjects: [
         {
             standard: ["data"],
-            treble: ["averageAmplitude", "averageFrequency"]
+            treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
         },
         {
             bass: ["data"],
-            mid: ["averageAmplitude", "averageFrequency"],
-            treble: ["averageAmplitude", "averageFrequency"]
+            mid: ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
+            treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
         },
         {
             mid: ["data"],
-            bass: ["averageAmplitude", "averageFrequency"],
-            treble: ["averageAmplitude", "averageFrequency"]
+            bass: ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
+            treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
         },
         {
             treble: ["data"],
-            standard: ["averageAmplitude", "averageFrequency"]
+            standard: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
         },
         {
             buffer: ["data"]
@@ -362,20 +382,24 @@ const bars = {
         if (this.options.overflow.value && this.bucket !== "buffer") {
             let totalOverflows = 0;
             let overflowAmplitude = 0;
+            let overflowClimb     = 0;
             let overflowFrequency = 0;
 
             // Average the overflows
             for (let bucket in this.dataObjects[this.options.bucket.value]) {
                 if (bucket !== this.bucket) {
                     overflowAmplitude += data[bucket].averageAmplitude;
+                    overflowClimb     += data[bucket].amplitudeClimb;
                     overflowFrequency += data[bucket].averageFrequency;
                     totalOverflows++;
                 }
             }
             overflowAmplitude /= totalOverflows;
+            overflowClimb     /= totalOverflows;
             overflowFrequency /= totalOverflows;
 
-            let overflowDecimal = overflowAmplitude / 255;
+            let overflowValue = Math.min(255, overflowAmplitude + (overflowClimb / 2));
+            let overflowDecimal = overflowValue / 255;
 
             // Positioning
             let overflowTop = overflowHints.space;
@@ -384,7 +408,7 @@ const bars = {
             let overflowWidth = analyser.size[this.bucket] * (overflowHints.width + overflowHints.space) - overflowHints.space;
             let overflowHeight = Math.max(overflowHints.space, 1);
 
-            draw.setFill(visualizer.theme.mix(overflowAmplitude, overflowFrequency));
+            draw.setFill(visualizer.theme.mix(overflowValue, overflowFrequency));
             draw.ctx.fillRect(
                 overflowHints.parallel,
                 Math.round(this.base + overflowTop + overflowPush),
@@ -468,9 +492,9 @@ const levels = {
         // Frequency Response
         if (this.options.frequency.value && visualizer.theme.usesFrequency) {
             data = analyser.getData({
-                bass  : ["averageAmplitude", "averageFrequency"],
-                mid   : ["averageAmplitude", "averageFrequency"],
-                treble: ["averageAmplitude", "averageFrequency"]
+                bass  : ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
+                mid   : ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
+                treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
             });
 
             frequencies = [
@@ -482,9 +506,9 @@ const levels = {
         // No Frequency
         } else {
             data = analyser.getData({
-                bass  : ["averageAmplitude"],
-                mid   : ["averageAmplitude"],
-                treble: ["averageAmplitude"]
+                bass  : ["averageAmplitude", "amplitudeClimb"],
+                mid   : ["averageAmplitude", "amplitudeClimb"],
+                treble: ["averageAmplitude", "amplitudeClimb"]
             });
 
             frequencies = this.frequencies;
@@ -534,9 +558,14 @@ const levels = {
                         this.panelsPerSide + panel
                     ]
 
+                    let totalValue = Math.min(255,
+                        data[this.buckets[bucket]].averageAmplitude +
+                            (data[this.buckets[bucket]].amplitudeClimb / 2)
+                    );
+
                     // Clamp strength within this panel's reaction range...
                     let strength = calc.clamp(
-                        data[this.buckets[bucket]].averageAmplitude - (this.dataPerPanel * panel),
+                        totalValue - (this.dataPerPanel * panel),
                         0,
                         this.dataPerPanel
                     // Convert to decimal between 0 - 1

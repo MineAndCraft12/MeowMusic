@@ -62,6 +62,7 @@ const buckets = {
     buffer: {
         source: "analyser",
         rangeAtEnd: false,
+        dataPrev: new Uint8Array(size.buffer),
         data: new Uint8Array(size.buffer),
 
         // High sensitivity to wide ranges of quiet values, combined with very high sensitivity to small spikes of loud values.
@@ -70,6 +71,9 @@ const buckets = {
         averageAmplitudeLoudnessSensitivity: 64,
         averageAmplitudePresenceSensitivity: 1 / 32,
         averageAmplitude: 0,
+
+        amplitudeClimb: 0,
+
         averageFrequency: 0,
         
         frame: {
@@ -82,6 +86,7 @@ const buckets = {
     standard: {
         source: "buffer",
         rangeAtEnd: false,
+        dataPrev: new Array(size.standard).fill(0),
         data: new Array(size.standard),
         amplitudeModifier: "sinusoid",
 
@@ -92,6 +97,9 @@ const buckets = {
         averageAmplitudeLoudnessSensitivity: 8,
         averageAmplitudePresenceSensitivity: 1 / 2,
         averageAmplitude: 0,
+
+        amplitudeClimb: 0,
+
         averageFrequency: 0,
 
         frame: {
@@ -104,10 +112,14 @@ const buckets = {
     bass: {
         source: "standard",
         rangeAtEnd: false,
+        dataPrev: new Array(size.bass).fill(0),
         data: new Array(size.bass),
 
         // A standard average seems to work best here.
         averageAmplitude: 0,
+
+        amplitudeClimb: 0,
+
         averageFrequency: 0,
 
         frame: {
@@ -120,6 +132,7 @@ const buckets = {
     mid: {
         source: "standard",
         rangeAtEnd: true,
+        dataPrev: new Array(size.mid),
         data: new Array(size.mid),
 
         // Slight sensitivity to wide ranges of quiet values, combined with high sensitivity to small spikes of loud values.
@@ -128,6 +141,9 @@ const buckets = {
         averageAmplitudeLoudnessSensitivity: 32,
         averageAmplitudePresenceSensitivity: 1 / 1.5,
         averageAmplitude: 0,
+
+        amplitudeClimb: 0,
+
         averageFrequency: 0,
         
         frame: {
@@ -140,13 +156,17 @@ const buckets = {
     treble: {
         source: "buffer",
         rangeAtEnd: true,
-        data: new Array(size.treble),
+        dataPrev: new Uint8Array(size.treble).fill(0),
+        data: new Uint8Array(size.treble),
 
         // High sensitivity to low values, emphasises wide spreads of unfocused loudness.
         // End result: mostly ignores sharp spikes of leads but responds well to snares, cymbals, etc
         averageAmplitudeModifier: "presenceSensitiveAverage",
         averageAmplitudeSensitivity: 1 / 16,
         averageAmplitude: 0,
+
+        amplitudeClimb: 0,
+
         averageFrequency: 0,
 
         frame: {
@@ -212,6 +232,12 @@ function setBufferExponent(newExponent) {
     buckets.mid     .data = new      Array(size.mid     );
     buckets.treble  .data = new Uint8Array(size.treble  );
 
+    buckets.buffer  .dataPrev = new Uint8Array(size.buffer  );
+    buckets.standard.dataPrev = new      Array(size.standard).fill(0);
+    buckets.bass    .dataPrev = new      Array(size.bass    ).fill(0);
+    buckets.mid     .dataPrev = new      Array(size.mid     ).fill(0);
+    buckets.treble  .dataPrev = new Uint8Array(size.treble  );
+
     node.fftSize = size.fft;
     effects.setDelayByFFT(size.fft);
 
@@ -233,6 +259,15 @@ function renderData(bucket, selected) {
         // If this bucket's data hasn't been rendered yet...
         if (buckets[bucket].frame.data !== visualizer.frameCount) {
             let source = buckets[bucket].source;
+
+            // Copy the old data before it's gone
+            if (buckets[bucket].data instanceof Uint8Array) {
+                buckets[bucket].dataPrev.set(buckets[bucket].data);
+            } else {
+                for (let i = 0; i < buckets[bucket].data.length; i++) {
+                    buckets[bucket].dataPrev[i] = buckets[bucket].data[i];
+                }
+            }
             
             // If this bucket's data comes straight from the analyser...
             if (source === "analyser") {
@@ -247,7 +282,7 @@ function renderData(bucket, selected) {
                 let scanStart = 0;
                 let scanEnd = size[bucket];
                 if (buckets[bucket].rangeAtEnd) {
-                    scanStart = size[source] - size[bucket]; // TODO: See if this needs -1
+                    scanStart = size[source] - size[bucket];
                     scanEnd = size[source];
                 }
 
@@ -273,47 +308,94 @@ function renderData(bucket, selected) {
             }
         }
 
-        if (selected === "averageAmplitude") {
+        if (selected === "averageAmplitude" || selected === "amplitudeClimb") {
             // If this bucket uses a special averager...
             if (buckets[bucket].hasOwnProperty("averageAmplitudeModifier")) {
 
                 // Presence Sensitive Average
                 if (buckets[bucket].averageAmplitudeModifier === "presenceSensitiveAverage") {
-                    buckets[bucket].averageAmplitude =
-                        calc.presenceSensitiveAverage(
-                            buckets[bucket].data, 255,
-                            buckets[bucket].averageAmplitudeSensitivity
-                        );
+                    if (selected === "averageAmplitude") {
+                        buckets[bucket].averageAmplitude =
+                            calc.presenceSensitiveAverage(
+                                buckets[bucket].data, 255,
+                                buckets[bucket].averageAmplitudeSensitivity
+                            );
+                    } else {
+                        buckets[bucket].amplitudeClimb =
+                            calc.presenceSensitiveAverage(
+                                calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, true),
+                                255,
+                                buckets[bucket].averageAmplitudeSensitivity
+                            );
+                    }
 
                 // Loudness Sensitive Average
                 } else if (buckets[bucket].averageAmplitudeModifier === "loudnessSensitiveAverage") {
-                    buckets[bucket].averageAmplitude =
-                        calc.loudnessSensitiveAverage(
-                            buckets[bucket].data,
-                            buckets[bucket].averageAmplitudeSensitivity
-                        );
+                    if (selected === "averageAmplitude") {
+                        buckets[bucket].averageAmplitude =
+                            calc.loudnessSensitiveAverage(
+                                buckets[bucket].data,
+                                buckets[bucket].averageAmplitudeSensitivity
+                            );
+                    } else {
+                        buckets[bucket].amplitudeClimb =
+                            calc.loudnessSensitiveAverage(
+                                calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, true),
+                                buckets[bucket].averageAmplitudeSensitivity
+                            );
+                    }
 
                 // Dual Sensitivity Average
                 } else if (buckets[bucket].averageAmplitudeModifier === "dualSensitivityAverage") {
-                    buckets[bucket].averageAmplitude =
-                        calc.dualSensitivityAverage(
-                            buckets[bucket].data, 255,
-                            buckets[bucket].averageAmplitudePresenceSensitivity,
-                            buckets[bucket].averageAmplitudeLoudnessSensitivity
-                        );
+                    if (selected === "averageAmplitude") {
+                        buckets[bucket].averageAmplitude =
+                            calc.dualSensitivityAverage(
+                                buckets[bucket].data, 255,
+                                buckets[bucket].averageAmplitudePresenceSensitivity,
+                                buckets[bucket].averageAmplitudeLoudnessSensitivity
+                            );
+                    } else {
+                        buckets[bucket].amplitudeClimb =
+                            calc.dualSensitivityAverage(
+                                calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, true),
+                                255,
+                                buckets[bucket].averageAmplitudePresenceSensitivity,
+                                buckets[bucket].averageAmplitudeLoudnessSensitivity
+                            );
+                    }
 
                 // Fallback to standard average if not recognized
                 } else {
-                    buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
+                    if (selected === "averageAmplitude") {
+                        buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
+                    } else {
+                        buckets[bucket].amplitudeClimb = calc.average(
+                            calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, true)
+                        );
+                    }
                 }
             // Standard average
             } else {
-                buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
+                if (selected === "averageAmplitude") {
+                    buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
+                } else {
+                    buckets[bucket].amplitudeClimb = calc.average(
+                        calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, true)
+                    );
+                }
             }
 
         } else if (selected === "averageFrequency") {
             // Fall back to the last known frequency if needed; somewhat mitigates wide jumps when audio is quiet.
             buckets[bucket].averageFrequency = calc.weightedAverage(buckets[bucket].data, buckets[bucket].averageFrequency);
+        }
+
+        // TODO: Find and fix the NaN
+        // Temporary stopgap for stupendously rare NaN
+        if (selected === "amplitudeClimb") {
+            if (isNaN(buckets[bucket].amplitudeClimb)) {
+                buckets[bucket].amplitudeClimb = 0;
+            }
         }
 
         buckets[bucket].frame[selected] = visualizer.frameCount;

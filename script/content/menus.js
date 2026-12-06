@@ -170,7 +170,7 @@ const musiclibrary = {
 
 /** Options for the scene */
 const visualizerScene = {
-    title: "Visualizer",
+    title: "Visualizer Scene",
 
     options: {
         title: "Scene Options",

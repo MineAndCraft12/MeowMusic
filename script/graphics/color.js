@@ -236,6 +236,7 @@ function gradient(map, amount) {
     }
 
     // If by some crazy circumstances the loop failed, I probably earned this.
+    console.warn("Failed to find color (amount) in gradient (map)");
     console.warn({map, amount});
     throw error.custom("color.gradient", "This gradient map is leaking colors! Failed to calculate the gradient.");
 }

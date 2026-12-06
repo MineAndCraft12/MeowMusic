@@ -159,7 +159,7 @@ function buildUI() {
         );
 
         for (let item in library.playlist) {
-            buildTrackUI(directoryNode, item, true);
+            buildTrackUI(directoryNode, item);
         }
 
         node.appendChild(directoryNode);

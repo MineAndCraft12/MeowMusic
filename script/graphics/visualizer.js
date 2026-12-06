@@ -244,8 +244,11 @@ function frame(animationFrame) {
 
         // Debug overlay
         if (debug) {
+            let pacing = (Math.round(delta * 10) / 10);
+
             draw.setFill("#FFF");
-            draw.ctx.fillText(`${fps}`, 20, 80);
+            draw.ctx.fillText(`FPS : ${fps}`, 20, 80);
+            draw.ctx.fillText(`Pace: ${pacing}`, 20, 95);
         }
     }
 }

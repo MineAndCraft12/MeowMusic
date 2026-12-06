@@ -6,6 +6,7 @@ export {
     clamp,
 
     sinusoid,
+    arrayDifference,
 
     average, weightedAverage,
     presenceSensitiveAverage,
@@ -70,6 +71,32 @@ function sinusoid(values, max, start, end) {
 
     return array;
 }
+
+/**
+ * 
+ * @param {Array.<number>} newArray 
+ * @param {Array.<number>} oldArray 
+ * @param {boolean?} abs 
+ * @returns {Array.<number>}
+ */
+function arrayDifference(newArray, oldArray, abs) {
+    let result = new Array(newArray.length);
+
+    if (abs) {
+        for (let index = 0; index < result.length; index++) {
+            result[index] = Math.abs(newArray[index] - oldArray[index]);
+        }
+    } else {
+        for (let index = 0; index < result.length; index++) {
+            result[index] = newArray[index] - oldArray[index];
+        }
+    }
+
+    return result;
+}
+
+
+// Averaging Calculations
 
 /**
  * Calculates the average value from an array of values.
