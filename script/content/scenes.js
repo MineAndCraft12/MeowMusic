@@ -317,8 +317,13 @@ const bars = {
         this.bucket = this.buckets[this.options.bucket.value];
         this.dataObj = this.dataObjects[this.options.bucket.value];
 
-        this.peaks = new Uint8Array(analyser.size[this.bucket]);
-        this.peakFrames = new Array(analyser.size[this.bucket]);
+        if (this.bucket === "bass") {
+            this.peaks = new Uint8Array(analyser.size[this.bucket] * 2 - 1);
+            this.peakFrames = new Array(analyser.size[this.bucket] * 2 - 1);
+        } else {
+            this.peaks = new Uint8Array(analyser.size[this.bucket]);
+            this.peakFrames = new Array(analyser.size[this.bucket]);
+        }
 
         this.left = canvas.width * 0.075;
         this.width = canvas.width * 0.85;
@@ -342,13 +347,31 @@ const bars = {
         let data = analyser.getData(this.dataObj);
 
         let overflowHints;
+        let mirrorData;
+        let totalLength = analyser.size[this.bucket];
+
+        // Bass looks amateurish because it doesn't have enough bars.
+        // Mirror its data to double its number of bars
+        if (this.bucket === "bass") {
+            let dataLength = data.bass.data.length;
+            mirrorData = new Array(dataLength * 2 - 1);
+            totalLength = mirrorData.length;
+
+            for (let i = 0; i < dataLength; i++) {
+                mirrorData[dataLength - 1 - i] = data.bass.data[i];
+                mirrorData[dataLength - 1 + i] = data.bass.data[i];
+            }
+        }
 
         if (this.options.bobbers.value) {
-
-            for (let bobber = 0; bobber < analyser.size[this.bucket]; bobber++) {
+            let bobberSource = data[this.bucket].data;
+            if (this.bucket === "bass") {
+                bobberSource = mirrorData;
+            }
+            for (let bobber = 0; bobber < totalLength; bobber++) {
                 // If bobber has been pushed up, reset it.
-                if (data[this.bucket].data[bobber] >= this.peaks[bobber]) {
-                    this.peaks[bobber] = data[this.bucket].data[bobber];
+                if (bobberSource[bobber] >= this.peaks[bobber]) {
+                    this.peaks[bobber] = bobberSource[bobber];
                     this.peakFrames[bobber] = visualizer.frameCount;
                 // If the bobber isn't at the bottom...
                 } else if (this.peaks[bobber] > 0) {
@@ -370,13 +393,23 @@ const bars = {
             );
         }
 
-        overflowHints = draw.fillBars(
-            [this.left, this.base],
-            [this.width, this.height],
-            this.foot, this.ratio,
-            data[this.bucket].data,
-            false, this.options.centered.value
-        );
+        if (this.bucket === "bass") {
+            overflowHints = draw.fillBars(
+                [this.left, this.base],
+                [this.width, this.height],
+                this.foot, this.ratio,
+                mirrorData,
+                false, this.options.centered.value
+            );
+        } else {
+            overflowHints = draw.fillBars(
+                [this.left, this.base],
+                [this.width, this.height],
+                this.foot, this.ratio,
+                data[this.bucket].data,
+                false, this.options.centered.value
+            );
+        }
 
         // If overflow enabled and bucket is not full range...
         if (this.options.overflow.value && this.bucket !== "buffer") {
@@ -405,7 +438,7 @@ const bars = {
             let overflowTop = overflowHints.space;
             let overflowFactor = this.height * -0.2;
             let overflowPush = overflowDecimal * overflowFactor;
-            let overflowWidth = analyser.size[this.bucket] * (overflowHints.width + overflowHints.space) - overflowHints.space;
+            let overflowWidth = totalLength * (overflowHints.width + overflowHints.space) - overflowHints.space;
             let overflowHeight = Math.max(overflowHints.space, 1);
 
             draw.setFill(visualizer.theme.mix(overflowValue, overflowFrequency));
