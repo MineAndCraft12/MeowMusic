@@ -441,11 +441,6 @@ const levels = {
 
     setup: function() {
         this.left = canvas.width * 0.075;
-        this.width = canvas.width * 0.85;
-        this.base = canvas.height * 0.875;
-        this.height = canvas.height * -0.75;
-
-        this.left = canvas.width * 0.075;
         this.base = canvas.height * 0.875;
         this.width = canvas.width * 0.85;
         this.height = canvas.height * -0.75;

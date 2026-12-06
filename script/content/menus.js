@@ -157,7 +157,7 @@ const musiclibrary = {
 
         details: "How track titles should be displayed in Shuffle mode.",
 
-        value: preferences.load("library.shuffleTitles", 1),
+        value: preferences.load("library.shuffleTitles", 0),
         options: [
             "Show track title only",
             "Show path (Folder / Subfolder / Track)",

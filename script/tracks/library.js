@@ -80,7 +80,7 @@ let playlist = [];
 
 const options = {
     extensions: preferences.load("library.extensions", 1),
-    shuffleTitles: preferences.load("library.shuffleTitles", 1)
+    shuffleTitles: preferences.load("library.shuffleTitles", 0)
 };
 
 
