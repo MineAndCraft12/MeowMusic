@@ -1,7 +1,8 @@
 /** Overall framework for visualizer logic */
 
-import * as controls    from "../ui/controls.js";
 import * as draw        from  "./draw.js";
+import * as canvas      from "../ui/canvas.js";
+import * as controls    from "../ui/controls.js";
 import * as themes      from "../content/themes.js";
 import * as scenes      from "../content/scenes.js";
 import * as preferences from "../content/preferences.js";
@@ -256,11 +257,9 @@ function frame(animationFrame) {
 
         // Debug overlay
         if (debug) {
-            let pacing = (Math.round(delta * 10) / 10);
-
             draw.setFill("#FFF");
-            draw.ctx.fillText(`FPS : ${fps}`, 20, 80);
-            draw.ctx.fillText(`Pace: ${pacing}`, 20, 95);
+            draw.ctx.fillText(`${canvas.width} x ${canvas.height}`, 20, 80);
+            draw.ctx.fillText(`FPS: ${fps}`, 20, 95);
         }
     }
 }

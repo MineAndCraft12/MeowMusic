@@ -80,7 +80,8 @@ window.util  = util;
 
 console.warn(
     "Debug Mode is enabled. All modules are global scoped for console debugging.\n" +
-    " ⬑ Expand and visit %c debug.js %c for a list of available modules.",
-    "background: rgba(127, 127, 127, 0.25); font-weight: bold;    padding: 2px 0;",
-    "background: initial;                     font-weight: initial; padding: initial;"
+    " ⬑ Expand this warning and visit %c debug.js %c for a list of available modules.",
+
+    "background: rgba(127, 127, 127, 0.25); font-weight: bold; padding: 2px 0;",
+    "background: initial; font-weight: initial; padding: initial;"
 );
