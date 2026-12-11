@@ -73,18 +73,29 @@ function sinusoid(values, max, start, end) {
 }
 
 /**
+ * Creates an array of differences between two arrays' values (subtracts oldArray from newArray)
  * 
- * @param {Array.<number>} newArray 
- * @param {Array.<number>} oldArray 
- * @param {boolean?} abs 
+ * `modifier = "abs"` is legacy, unintended behavior which flips all differences to positive.
+ * 
+ * `modifier = "floor"` was the intended behavior of the legacy `abs = true` and raises all negative differences to 0.
+ * 
+ * `modifier = undefined` uses plain subtraction with typical negative differences.
+ * 
+ * @param {Array.<number>} newArray - Array of starting values.
+ * @param {Array.<number>} oldArray - Array whose values are subtracted from `newArray`
+ * @param {string?} modifier - `undefined`, `"abs"`, or `"floor"`
  * @returns {Array.<number>}
  */
-function arrayDifference(newArray, oldArray, abs) {
+function arrayDifference(newArray, oldArray, modifier) {
     let result = new Array(newArray.length);
 
-    if (abs) {
+    if (modifier === "abs") {
         for (let index = 0; index < result.length; index++) {
             result[index] = Math.abs(newArray[index] - oldArray[index]);
+        }
+    } else if (modifier === "floor") {
+        for (let index = 0; index < result.length; index++) {
+            result[index] = Math.max(0, newArray[index] - oldArray[index]);
         }
     } else {
         for (let index = 0; index < result.length; index++) {

@@ -65,6 +65,8 @@ const idealFrameTime = 1000 / 60;
 
 /**
  * Delta Time value used to account for frame rate.
+ * 
+ * At 30, 60, or 120fps this value is around 2.0, 1.0, or 0.5 respectively
  * @type {number}
  */
 let delta = 1;
@@ -119,9 +121,14 @@ let scene; // TODO: do this when scenes are ready
 
 /**
  * Signals to frame() that it needs to setup the content after a change.
+ * @type {boolean}
  */
 let contentDirty = true;
 
+/**
+ * Whether the visualizer is ready.
+ * @type {boolean}
+ */
 let ready = false;
 
 
@@ -141,6 +148,11 @@ function setup() {
     requestAnimationFrame(frame);
 }
 
+/**
+ * Reloads the current theme and scene.
+ * 
+ * @param {boolean} doNotFrame - Prevents automatically rendering a frame
+ */
 function setupContent(doNotFrame) {
     draw.clear();
     theme.setup();

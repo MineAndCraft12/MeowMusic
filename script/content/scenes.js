@@ -24,7 +24,7 @@ const zz_theme = {
     options: {
         fullSize: {
               title: "Fill Entire Screen",
-              value: preferences.load("scenes.theme.fullSize", false),
+              value: preferences.load("scenes.zz_theme.fullSize", false),
             default: false
         }
     },
@@ -107,7 +107,7 @@ const zz_debugData = {
     options: {
         bucket: {
             title: "Data Bucket",
-            value: preferences.load("scenes.debugData.bucket", 0),
+            value: preferences.load("scenes.zz_debugData.bucket", 0),
             default: 0,
             choices: ["Analyzer Buffer", "Standard", "Bass", "Mid", "Treble"]
         }
