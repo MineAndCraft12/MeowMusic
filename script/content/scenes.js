@@ -462,7 +462,7 @@ const bars = {
                 if (bucket !== this.bucket) {
                     overflowAmplitude += data[bucket].averageAmplitude;
                     overflowPulse     += data[bucket].amplitudePulse;
-                    overflowFrequency += data[bucket].averageFrequency;
+                    overflowFrequency += data[bucket].averageFrequency / analyser.size[bucket];
                     totalOverflows++;
                 }
             }
@@ -667,3 +667,76 @@ const levels = {
         }
     }
 };
+
+
+// The analyser is ready enough now that i think I can make visualizers without changing the analyser anymore
+// Only thing now is circular math in calc. and draw.
+
+const orbs = {
+    /*
+        Idea: Two orbs which rotate around each other and leave a trail
+        Solvable: Some way to change orbit direction
+
+                o
+               /   o
+              /   /
+             /   /
+
+        Colors:
+            Rainbow Theme
+            Orb 1: Bass Avg, Bass Freq
+            Orb 2: Treble Avg, Treble Freq
+    
+        Datapoints;
+            Bass
+                Pulse: Orb 1 Trail
+                Avg  : Orb 1 Size
+                Freq : 
+            Mids
+                Pulse: Orbs Speed
+                Avg  : Orbs Rotation
+                Freq : Orbs Direction
+            Treble
+                Pulse: Orb 2 Trail
+                Avg  : Orb 2 Size
+                Freq : 
+    */
+}
+
+const orbit = {
+    /*
+        Idea: A central Planet orbited by a smaller Moon with a trail
+        Solvable: some way to change orbit direction?
+
+              ____
+             /
+            /    _
+            |   (_)
+            o
+
+        Colors:
+            Rainbow Theme
+            Planet: Bass Avg, Bass Freq
+            Moon: Treble Avg, Treble Freq
+
+        Datapoints:
+            Bass
+                Pulse: Planet Size
+                Avg  : Planet Shake
+                Freq :
+            Mids
+                Pulse: Moon Distance
+                Avg  : Moon Speed
+                Freq : 
+            Treble
+                Pulse: Moon Size
+                Avg  : Moon Shake
+                Freq : 
+    */
+}
+
+/*
+    No-name idea: Bass in the center and -every other- frequency on either side
+    (odd indices left, even indices right)
+    Perhaps Bass is a circle, idk this idea ain't fleshed out at all.
+*/

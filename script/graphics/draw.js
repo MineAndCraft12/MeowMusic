@@ -1,15 +1,20 @@
 /** Cotains the rendering context and helper functions for drawing */
 
+import * as calc       from "../util/calc.js";
 import * as canvas     from "../ui/canvas.js";
 import * as visualizer from  "./visualizer.js";
 
 export {
     ctx, registerRenderingContext,
+
     clear, setStroke, setFill,
     setAlpha, resetAlpha,
+
     fillBar, fillBars,
     fillBobber, fillBobbers,
-    fillGrid, fillProgress
+    fillGrid, fillProgress,
+
+    fillCircle
 }
 
 
@@ -385,4 +390,24 @@ function fillProgress(position, dimensions, centered, amplitude, frequency) {
         width,
         Math.round(dimensions[1])
     )
+}
+
+/**
+ * Draws a circle or optionally a slice of a circle.
+ * 
+ * @param {[number, number]} position - X and Y coordinates for the center of the circle
+ * @param {number} radius - Size of the circle's radius
+ * @param {number?} slice - An optional decimal (0 - 1) of how much of the circle to draw, sweeping clockwise
+ * @param {number?} from - An optional decimal (0 - 1) of the starting angle of the slice, starting from the east and sweeping clockwise
+ */
+function fillCircle(position, radius, slice, from) {
+    ctx.beginPath();
+    ctx.arc(
+        position[0],
+        position[1],
+        radius,
+        calc.Tau * (from || 0),
+        calc.Tau * (slice || 1)
+    );
+    ctx.fill();
 }
