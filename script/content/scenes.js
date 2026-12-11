@@ -117,24 +117,41 @@ const zz_debugData = {
     buckets: ["buffer", "standard", "bass", "mid", "treble"],
     bucket: "buffer",
     bucketText: "",
+    widthMultiplier: 1,
 
     padding: 32,
 
     setup: function() {
-        this.dataObj = {};
         this.bucket = this.buckets[this.options.bucket.value];
-        this.dataObj[this.bucket] = ["data", "averageAmplitude", "amplitudeClimb", "averageFrequency"];
+
+        this.dataObj = {};
+        this.dataObj[this.bucket] = ["data", "averageAmplitude", "amplitudePulse", "averageFrequency"];
+
         this.bucketText = this.options.bucket.choices[this.options.bucket.value] +
             " ( " + analyser.size[this.bucket] + " / " + analyser.size.buffer + " )";
+
+        if (this.bucket === "bass") {
+            this.widthMultiplier = 8;
+        } else {
+            this.widthMultiplier = 1;
+        }
     },
 
-    frame: function() { // TODO: Show all data fields
+    frame: function() {
         draw.clear();
         let data = analyser.getData(this.dataObj)[this.bucket];
         let leftNudge = this.padding;
-        let topNudge = this.padding * 3;
+        let topNudge = this.padding * 4;
 
-        // Amplitude Climb
+
+        // Amplitude Pulse
+        
+        draw.setFill("oklch(0.5 0 0 / 1)");
+        draw.ctx.fillText(
+            "Pulse",
+            leftNudge + 3,
+            topNudge - 6
+        );
 
         draw.setFill("oklch(0.25 0 0 / 1)");
         draw.ctx.fillRect(
@@ -144,17 +161,25 @@ const zz_debugData = {
             -1
         );
 
-        draw.setFill(visualizer.theme.mix(data.amplitudeClimb, 0));
+        draw.setFill(visualizer.theme.mix(data.amplitudePulse, 0));
         draw.ctx.fillRect(
             leftNudge,
             topNudge + 256,
             this.padding,
-            data.amplitudeClimb * -1 - 1
+            data.amplitudePulse * -1 - 1
         );
 
         leftNudge += this.padding * 2;
 
+
         // Average Amplitude
+        
+        draw.setFill("oklch(0.5 0 0 / 1)");
+        draw.ctx.fillText(
+            "Amplitude",
+            leftNudge - 6,
+            topNudge - 6
+        );
 
         draw.setFill("oklch(0.25 0 0 / 1)");
         draw.ctx.fillRect(
@@ -174,7 +199,8 @@ const zz_debugData = {
 
         leftNudge += this.padding * 2;
 
-        // Bucket Name & Length
+
+        // Bucket Data
         
         draw.setFill("oklch(0.5 0 0 / 1)");
         draw.ctx.fillText(
@@ -182,33 +208,46 @@ const zz_debugData = {
             leftNudge + 6,
             topNudge - 6
         );
-
-        // Bucket Data
         
         draw.setFill("oklch(0.25 0 0 / 1)");
         draw.ctx.fillRect(
             leftNudge,
             topNudge,
-            analyser.size[this.bucket],
+            analyser.size[this.bucket] * this.widthMultiplier,
             -1
         );
 
         draw.fillBars(
             [
                 leftNudge,
-                topNudge + 256
+                topNudge + 256 + (this.widthMultiplier - 1)
             ],
             [
-                analyser.size[this.bucket],
+                analyser.size[this.bucket] * this.widthMultiplier,
                 -256
             ],
             -1, 1,
             data.data
         );
 
+        draw.setFill("#000");
+        draw.ctx.fillRect(
+            leftNudge,
+            topNudge + 256,
+            analyser.size[this.bucket] * this.widthMultiplier,
+            this.widthMultiplier - 1
+        )
+
         topNudge += this.padding + 256;
 
         // Average Frequency
+        
+        draw.setFill("oklch(0.5 0 0 / 1)");
+        draw.ctx.fillText(
+            "Average Frequency",
+            leftNudge + 6,
+            topNudge - 6
+        );
 
         draw.setFill("oklch(0.25 0 0 / 1)");
         draw.ctx.fillRect(
@@ -218,7 +257,7 @@ const zz_debugData = {
             this.padding
         );
         draw.ctx.fillRect(
-            leftNudge + analyser.size[this.bucket],
+            leftNudge + (analyser.size[this.bucket] * this.widthMultiplier),
             topNudge,
             1,
             this.padding
@@ -229,7 +268,7 @@ const zz_debugData = {
             data.averageFrequency / analyser.size[this.bucket]
         ));
         draw.ctx.fillRect(
-            leftNudge + data.averageFrequency,
+            leftNudge + (data.averageFrequency * this.widthMultiplier),
             topNudge,
             1,
             this.padding
@@ -279,21 +318,21 @@ const bars = {
     dataObjects: [
         {
             standard: ["data"],
-            treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
+            treble: ["averageAmplitude", "amplitudePulse", "averageFrequency"]
         },
         {
             bass: ["data"],
-            mid: ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
-            treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
+            mid: ["averageAmplitude", "amplitudePulse", "averageFrequency"],
+            treble: ["averageAmplitude", "amplitudePulse", "averageFrequency"]
         },
         {
             mid: ["data"],
-            bass: ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
-            treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
+            bass: ["averageAmplitude", "amplitudePulse", "averageFrequency"],
+            treble: ["averageAmplitude", "amplitudePulse", "averageFrequency"]
         },
         {
             treble: ["data"],
-            standard: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
+            standard: ["averageAmplitude", "amplitudePulse", "averageFrequency"]
         },
         {
             buffer: ["data"]
@@ -415,23 +454,23 @@ const bars = {
         if (this.options.overflow.value && this.bucket !== "buffer") {
             let totalOverflows = 0;
             let overflowAmplitude = 0;
-            let overflowClimb     = 0;
+            let overflowPulse     = 0;
             let overflowFrequency = 0;
 
             // Average the overflows
             for (let bucket in this.dataObjects[this.options.bucket.value]) {
                 if (bucket !== this.bucket) {
                     overflowAmplitude += data[bucket].averageAmplitude;
-                    overflowClimb     += data[bucket].amplitudeClimb;
+                    overflowPulse     += data[bucket].amplitudePulse;
                     overflowFrequency += data[bucket].averageFrequency;
                     totalOverflows++;
                 }
             }
             overflowAmplitude /= totalOverflows;
-            overflowClimb     /= totalOverflows;
+            overflowPulse     /= totalOverflows;
             overflowFrequency /= totalOverflows;
 
-            let overflowValue = Math.min(255, overflowAmplitude + (overflowClimb / 2));
+            let overflowValue = Math.min(255, overflowAmplitude + (overflowPulse / 2));
             let overflowDecimal = overflowValue / 255;
 
             // Positioning
@@ -525,9 +564,9 @@ const levels = {
         // Frequency Response
         if (this.options.frequency.value && visualizer.theme.usesFrequency) {
             data = analyser.getData({
-                bass  : ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
-                mid   : ["averageAmplitude", "amplitudeClimb", "averageFrequency"],
-                treble: ["averageAmplitude", "amplitudeClimb", "averageFrequency"]
+                bass  : ["averageAmplitude", "amplitudePulse", "averageFrequency"],
+                mid   : ["averageAmplitude", "amplitudePulse", "averageFrequency"],
+                treble: ["averageAmplitude", "amplitudePulse", "averageFrequency"]
             });
 
             frequencies = [
@@ -539,9 +578,9 @@ const levels = {
         // No Frequency
         } else {
             data = analyser.getData({
-                bass  : ["averageAmplitude", "amplitudeClimb"],
-                mid   : ["averageAmplitude", "amplitudeClimb"],
-                treble: ["averageAmplitude", "amplitudeClimb"]
+                bass  : ["averageAmplitude", "amplitudePulse"],
+                mid   : ["averageAmplitude", "amplitudePulse"],
+                treble: ["averageAmplitude", "amplitudePulse"]
             });
 
             frequencies = this.frequencies;
@@ -593,7 +632,7 @@ const levels = {
 
                     let totalValue = Math.min(255,
                         data[this.buckets[bucket]].averageAmplitude +
-                            (data[this.buckets[bucket]].amplitudeClimb / 2)
+                            (data[this.buckets[bucket]].amplitudePulse / 2)
                     );
 
                     // Clamp strength within this panel's reaction range...

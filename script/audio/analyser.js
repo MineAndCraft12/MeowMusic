@@ -72,8 +72,8 @@ const buckets = {
         averageAmplitudePresenceSensitivity: 1 / 32,
         averageAmplitude: 0,
 
-        amplitudeClimbPrev: 0,
-        amplitudeClimb: 0,
+        amplitudePulsePrev: 0,
+        amplitudePulse: 0,
 
         averageFrequency: 0,
         
@@ -99,8 +99,8 @@ const buckets = {
         averageAmplitudePresenceSensitivity: 1 / 2,
         averageAmplitude: 0,
 
-        amplitudeClimbPrev: 0,
-        amplitudeClimb: 0,
+        amplitudePulsePrev: 0,
+        amplitudePulse: 0,
 
         averageFrequency: 0,
 
@@ -120,8 +120,8 @@ const buckets = {
         // A standard average seems to work best here.
         averageAmplitude: 0,
 
-        amplitudeClimbPrev: 0,
-        amplitudeClimb: 0,
+        amplitudePulsePrev: 0,
+        amplitudePulse: 0,
 
         averageFrequency: 0,
 
@@ -145,8 +145,8 @@ const buckets = {
         averageAmplitudePresenceSensitivity: 1 / 1.5,
         averageAmplitude: 0,
 
-        amplitudeClimbPrev: 0,
-        amplitudeClimb: 0,
+        amplitudePulsePrev: 0,
+        amplitudePulse: 0,
 
         averageFrequency: 0,
         
@@ -169,8 +169,8 @@ const buckets = {
         averageAmplitudeSensitivity: 1 / 16,
         averageAmplitude: 0,
 
-        amplitudeClimbPrev: 0,
-        amplitudeClimb: 0,
+        amplitudePulsePrev: 0,
+        amplitudePulse: 0,
 
         averageFrequency: 0,
 
@@ -313,12 +313,12 @@ function renderData(bucket, selected) {
             }
         }
 
-        // Back up previous amplitude climb before we lose it
-        if (selected === "amplitudeClimb") {
-            buckets[bucket].amplitudeClimbPrev = buckets[bucket].amplitudeClimb;
+        // Back up previous amplitude pulse before we lose it
+        if (selected === "amplitudePulse") {
+            buckets[bucket].amplitudePulsePrev = buckets[bucket].amplitudePulse;
         }
 
-        if (selected === "averageAmplitude" || selected === "amplitudeClimb") {
+        if (selected === "averageAmplitude" || selected === "amplitudePulse") {
             // If this bucket uses a special averager...
             if (buckets[bucket].hasOwnProperty("averageAmplitudeModifier")) {
 
@@ -331,7 +331,7 @@ function renderData(bucket, selected) {
                                 buckets[bucket].averageAmplitudeSensitivity
                             );
                     } else {
-                        buckets[bucket].amplitudeClimb =
+                        buckets[bucket].amplitudePulse =
                             calc.presenceSensitiveAverage(
                                 calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, "floor"),
                                 255,
@@ -348,7 +348,7 @@ function renderData(bucket, selected) {
                                 buckets[bucket].averageAmplitudeSensitivity
                             );
                     } else {
-                        buckets[bucket].amplitudeClimb =
+                        buckets[bucket].amplitudePulse =
                             calc.loudnessSensitiveAverage(
                                 calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, "floor"),
                                 buckets[bucket].averageAmplitudeSensitivity
@@ -365,7 +365,7 @@ function renderData(bucket, selected) {
                                 buckets[bucket].averageAmplitudeLoudnessSensitivity
                             );
                     } else {
-                        buckets[bucket].amplitudeClimb =
+                        buckets[bucket].amplitudePulse =
                             calc.dualSensitivityAverage(
                                 calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, "floor"),
                                 255,
@@ -379,7 +379,7 @@ function renderData(bucket, selected) {
                     if (selected === "averageAmplitude") {
                         buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
                     } else {
-                        buckets[bucket].amplitudeClimb = calc.average(
+                        buckets[bucket].amplitudePulse = calc.average(
                             calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, "floor")
                         );
                     }
@@ -389,7 +389,7 @@ function renderData(bucket, selected) {
                 if (selected === "averageAmplitude") {
                     buckets[bucket].averageAmplitude = calc.average(buckets[bucket].data);
                 } else {
-                    buckets[bucket].amplitudeClimb = calc.average(
+                    buckets[bucket].amplitudePulse = calc.average(
                         calc.arrayDifference(buckets[bucket].data, buckets[bucket].dataPrev, "floor")
                     );
                 }
@@ -400,19 +400,19 @@ function renderData(bucket, selected) {
             buckets[bucket].averageFrequency = calc.weightedAverage(buckets[bucket].data, buckets[bucket].averageFrequency);
         }
 
-        if (selected === "amplitudeClimb") {
+        if (selected === "amplitudePulse") {
             // TODO: Find and fix the NaN
             // Temporary stopgap for stupendously rare NaN
-            if (isNaN(buckets[bucket].amplitudeClimb)) {
-                buckets[bucket].amplitudeClimb = 0;
+            if (isNaN(buckets[bucket].amplitudePulse)) {
+                buckets[bucket].amplitudePulse = 0;
             }
 
-            // Climb raises smoothly but instantly cuts to zero when peak is reached.
+            // Pulse raises smoothly but instantly cuts to zero when peak is reached.
             // Slight temporal lag when lowering prevents it looking glitchy when cutting to zero
-            if (buckets[bucket].amplitudeClimb < buckets[bucket].amplitudeClimbPrev) {
-                buckets[bucket].amplitudeClimb = Math.max(
-                    buckets[bucket].amplitudeClimb,
-                    buckets[bucket].amplitudeClimbPrev * Math.pow(0.75, visualizer.delta)
+            if (buckets[bucket].amplitudePulse < buckets[bucket].amplitudePulsePrev) {
+                buckets[bucket].amplitudePulse = Math.max(
+                    buckets[bucket].amplitudePulse,
+                    buckets[bucket].amplitudePulsePrev * Math.pow(0.75, visualizer.delta)
                 );
             }
         }
