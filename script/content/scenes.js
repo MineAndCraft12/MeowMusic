@@ -10,7 +10,8 @@ import * as preferences from  "./preferences.js";
 
 export {
     zz_theme, zz_debugData,
-    bars, levels
+    bars, levels,
+    orbits
 }
 
 
@@ -301,12 +302,12 @@ const bars = {
             default: true
         },
         overflow: {
-              title: "Overflow Bar",
+              title: "Show Overflow Bar",
               value: preferences.load("scenes.bars.overflow", true),
             default: true
         },
         bobbers: {
-              title: "Use Bobbers",
+              title: "Show Bobbers",
               value: preferences.load("scenes.bars.bobbers", false),
             default: false
         }
@@ -547,12 +548,12 @@ const levels = {
         this.panels = this.panelsPerSide * 2 + 1;
         this.dataPerPanel = 255 / (this.panelsPerSide + 1),
 
-        // Originally [0, 0.5, 1] but this means bass and treble are the same color.
-        // So instead I'm using the middle of each bucket's range
+        // Originally [0, 0.5, 1] but this means all channels are the same color with Rainbow.
+        // So instead I'm using certain points of each bucket's range
         this.frequencies = [
-             analyser.size.bass   * 0.5                           / analyser.size.buffer,
-            (analyser.size.mid    * 0.5 + analyser.size.bass    ) / analyser.size.buffer,
-            (analyser.size.treble * 0.5 + analyser.size.standard) / analyser.size.buffer
+             analyser.size.bass   * (1 / 2)                           / analyser.size.buffer,
+            (analyser.size.mid    * (3 / 5) + analyser.size.bass    ) / analyser.size.buffer,
+            (analyser.size.treble * (1 / 6) + analyser.size.standard) / analyser.size.buffer
         ];
     },
 
@@ -703,36 +704,175 @@ const orbs = {
     */
 }
 
-const orbit = {
-    /*
-        Idea: A central Planet orbited by a smaller Moon with a trail
-        Solvable: some way to change orbit direction?
+const orbits = {
+    title: "Orbits",
+    theme: themes.rainbow,
 
-              ____
-             /
-            /    _
-            |   (_)
-            o
+    options: {
+        // TODO: Create options
+    },
 
-        Colors:
-            Rainbow Theme
-            Planet: Bass Avg, Bass Freq
-            Moon: Treble Avg, Treble Freq
+    square: 0,
+    center: [0, 0],
 
-        Datapoints:
-            Bass
-                Pulse: Planet Size
-                Avg  : Planet Shake
-                Freq :
-            Mids
-                Pulse: Moon Distance
-                Avg  : Moon Speed
-                Freq : 
-            Treble
-                Pulse: Moon Size
-                Avg  : Moon Shake
-                Freq : 
-    */
+    // Moon speed is normalized between 0 - 1, reduced one place, and made 50% slower
+    moonSlowdown: 255 * 10 * 1.5,
+
+    // 3D effect is achieved by squashing the moons' vertical projections
+    moon3dEffect: 0.5,
+
+    layers: ["planet", "moonMids", "moonTreb"],
+
+    bodies: {
+        planet: {
+            source: "bass",
+
+            angle: 0,
+            distance: 0,
+            radius: 0,
+            expand: 0,
+
+            position: [0, 0],
+            projection: [0, 0],
+            offset: 0,
+            amplitude: 0,
+            frequency: 0,
+            size: 0
+        },
+
+        moonMids: {
+            source: "mid",
+
+            angle: 0,
+            distance: 0,
+            radius: 0,
+            expand: 0,
+
+            position: [0, 0],
+            projection: [0, 0],
+            offset: 0,
+            amplitude: 0,
+            frequency: 0,
+            size: 0,
+
+            direction: -1, // Mids moon starts in opposite direction
+            flipped: false
+        },
+
+        moonTreb: {
+            source: "treble",
+
+            angle: 0.5, // Treble Moon starts on opposite side
+            distance: 0,
+            radius: 0,
+            expand: 0,
+
+            position: [0, 0],
+            projection: [0, 0],
+            offset: 0,
+            amplitude: 0,
+            frequency: 0,
+            size: 0,
+
+            direction: 1,
+            flipped: false
+        }
+    },
+
+    setup: function() {
+        this.safezone = Math.min(canvas.width, canvas.height);
+
+        this.center = [
+            Math.round(canvas.width / 2),
+            Math.round(canvas.height / 2)
+        ];
+
+        // Planet is 1/10 the screen size by default
+        this.bodies.planet.radius = this.safezone / 10;
+
+        // Moons are 1/4 the planet size by default
+        this.bodies.moonMids.radius = this.bodies.planet.radius / 4;
+
+        // Moons' orbits are placed 2/3 of the way between the planet and the screen edge
+        let planetToEdge = this.safezone / 2 - this.bodies.planet.radius;
+        this.bodies.moonMids.distance = planetToEdge * (2 / 3) + this.bodies.planet.radius;
+
+        // Planet can expand to 2/3 (inversed) of the distance between itself and the moons
+        // Moons can expand to 1/3 (inversed) of the distance between themselves and the planet
+        let expandRoom = this.bodies.moonMids.distance - this.bodies.planet.radius - this.bodies.moonMids.radius;
+        this.bodies.planet  .expand = expandRoom / (255 * (3 / 2));
+        this.bodies.moonMids.expand = expandRoom / (255 * (3 / 1));
+
+        // Moons are offset so they don't collide with each other
+        this.bodies.moonMids.offset = this.bodies.moonMids.radius * 2 + this.bodies.moonMids.expand * 255;
+
+        // Planet can move up and down, up to double the offset distance
+        this.bodies.planet.offset = this.bodies.moonMids.offset * 2;
+
+        // Copy Mids Moon properties to Treble Moon
+        this.bodies.moonTreb.radius   = this.bodies.moonMids.radius;
+        this.bodies.moonTreb.distance = this.bodies.moonMids.distance;
+        this.bodies.moonTreb.expand   = this.bodies.moonMids.expand;
+        this.bodies.moonTreb.offset   = this.bodies.moonMids.offset * -1;
+    },
+
+    frame: function() {
+        draw.clear();
+        let data = analyser.getData({
+            bass  : ["averageAmplitude", "amplitudePulse", "averageFrequency"],
+            mid   : ["averageAmplitude", "amplitudePulse", "averageFrequency"],
+            treble: ["averageAmplitude", "amplitudePulse", "averageFrequency"]
+        })
+
+        for (let body in this.bodies) {
+            let thisBody = this.bodies[body];
+            let source = thisBody.source;
+
+            thisBody.amplitude = data[source].averageAmplitude + (data[source].amplitudePulse * 0.5);
+            thisBody.frequency = data[source].averageFrequency / analyser.size[source];
+            thisBody.size = thisBody.radius + (thisBody.amplitude * thisBody.expand);
+
+            if (body === "planet") {
+                thisBody.position = [
+                    this.center[0],
+                    this.center[1] - (thisBody.frequency - 0.5) * thisBody.offset
+                ]
+
+            // Body is a moon
+            } else {
+                thisBody.angle += data[source].amplitudePulse / this.moonSlowdown * thisBody.direction;
+                thisBody.angle %= 1;
+
+                // Below this pulse it feels relatively "still"
+                if (data[source].amplitudePulse < 12.5) {
+                    if (!thisBody.flipped) {
+                        thisBody.direction *= -1;
+                        thisBody.flipped = true;
+                    }
+
+                // Wait until the pulse is somewhat higher to consider flipping again
+                } else if (data[source].amplitudePulse > 22.5) {
+                    thisBody.flipped = false;
+                }
+
+                thisBody.projection = calc.project(thisBody.angle, thisBody.distance);
+                thisBody.position = [
+                    this.center[0] + thisBody.projection[0],
+                    this.center[1] + thisBody.projection[1] * this.moon3dEffect + thisBody.offset
+                ];
+            }
+        }
+
+        // We are rendering in psuedo-3D, so we need to render each body in the correct order.
+        this.layers.sort((a, b) => this.bodies[a].projection[1] - this.bodies[b].projection[1]);
+
+        for (let layer = 0; layer < this.layers.length; layer++) {
+            let thisLayer = this.bodies[this.layers[layer]];
+            
+            draw.setFill(visualizer.theme.mix(thisLayer.amplitude, thisLayer.frequency));
+            draw.fillCircle(thisLayer.position, thisLayer.size);
+        }
+    }
 }
 
 /*

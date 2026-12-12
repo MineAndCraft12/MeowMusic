@@ -4,6 +4,7 @@ export {
     Tau, halfPi,
 
     clamp,
+    project,
 
     sinusoid,
     arrayDifference,
@@ -42,6 +43,30 @@ const halfPi = Math.PI / 2;
  */
 function clamp(value, min, max) {
     return Math.min(Math.max(min, value), max);
+}
+
+/**
+ * Returns a point `[x, y]` projected at an angle to a distance.
+ * 
+ * @example
+ * // Angles are measured in turns
+ * angle = 0;    // => East
+ * angle = 0.25; // => South
+ * angle = 0.5;  // => West
+ * angle = 0.75; // => North
+ * angle = 1;    // => East (one full turn)
+ * 
+ * @param {number} angle - A decimal (0 - 1) angle, starting from the east and sweeping clockwise
+ * @param {number} distance - How far along the given angle to project to
+ * @returns {[number, number]}
+ */
+function project(angle, distance) {
+    angle *= Tau;
+
+    return [
+        distance * Math.cos(angle),
+        distance * Math.sin(angle)
+    ];
 }
 
 
@@ -129,6 +154,7 @@ function average(values) {
  * Calculates the "heaviest" index based on the values of an array
  * 
  * @param {Array.<number>} values - An array of numbers
+ * @param {number} fallback - Returned if result is 0
  * @returns {number}
  */
 function weightedAverage(values, fallback) {

@@ -193,24 +193,37 @@ const rainbow = {
                 "Fade to Dim",
                 "Fade to Black"
             ]
+        },
+        double: {
+            title: "Double Rainbow",
+            value: preferences.load("themes.rainbow.double", true),
+            default: true,
         }
     },
 
     map: {
         // Amplitude
-        a1: [[0, 0.2], [255, 1]],
-        a2: [[0, 0  ], [255, 1]],
+        l1: [[0, 7.5], [255, 50]],
+        l2: [[0, 0  ], [255, 50]],
         // Frequency
-        h: [[0, 0], [1, 360]]
+        h1: [[0, 0],                       [1, 360]],
+        h2: [[0, 0], [0.5, 360], [0.5, 0], [1, 360]]
     },
 
-    currentAlpha: undefined,
+    currentLightness: undefined,
+    currentHue: undefined,
 
     setup: function() {
         if (this.options.fade.value === 1) {
-            this.currentAlpha = this.map.a1;
+            this.currentLightness = this.map.l1;
         } else if (this.options.fade.value === 2) {
-            this.currentAlpha = this.map.a2;
+            this.currentLightness = this.map.l2;
+        }
+
+        if (this.options.double.value) {
+            this.currentHue = this.map.h2;
+        } else {
+            this.currentHue = this.map.h1;
         }
     },
 
@@ -220,16 +233,16 @@ const rainbow = {
     mix: function(amplitude, frequency) {
         if (this.options.fade.value) {
             return color.create("hsl", [
-                color.gradient(this.map.h, frequency),
-                "100%",
-                "50%",
-                color.gradient(this.currentAlpha, amplitude)
+                color.gradient(this.currentHue, frequency),
+                "100",
+                color.gradient(this.currentLightness, amplitude),
+                "1"
             ]);
         } else {
             return color.create("hsl", [
-                color.gradient(this.map.h, frequency),
-                "100%",
-                "50%",
+                color.gradient(this.currentHue, frequency),
+                "100",
+                "50",
                 "1"
             ]);
         }

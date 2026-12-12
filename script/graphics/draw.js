@@ -395,6 +395,14 @@ function fillProgress(position, dimensions, centered, amplitude, frequency) {
 /**
  * Draws a circle or optionally a slice of a circle.
  * 
+ * @example
+ * // Angles are measured in turns
+ * angle = 0;    // => East
+ * angle = 0.25; // => South
+ * angle = 0.5;  // => West
+ * angle = 0.75; // => North
+ * angle = 1;    // => East (one full turn)
+ * 
  * @param {[number, number]} position - X and Y coordinates for the center of the circle
  * @param {number} radius - Size of the circle's radius
  * @param {number?} slice - An optional decimal (0 - 1) of how much of the circle to draw, sweeping clockwise

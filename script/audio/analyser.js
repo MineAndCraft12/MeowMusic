@@ -396,8 +396,12 @@ function renderData(bucket, selected) {
             }
 
         } else if (selected === "averageFrequency") {
-            // Fall back to the last known frequency if needed; somewhat mitigates wide jumps when audio is quiet.
-            buckets[bucket].averageFrequency = calc.weightedAverage(buckets[bucket].data, buckets[bucket].averageFrequency);
+            // Weighted average between current and previous frequency to prevent sharp jumps
+            buckets[bucket].averageFrequency = (
+                // Fall back to the last known frequency if needed; somewhat mitigates wide jumps when audio is quiet.
+                0.25 * calc.weightedAverage(buckets[bucket].data, buckets[bucket].averageFrequency) +
+                0.75 * buckets[bucket].averageFrequency
+            );
         }
 
         if (selected === "amplitudePulse") {
@@ -429,11 +433,11 @@ function renderData(bucket, selected) {
  * @example
  * // Gets all data types
  * getData({
- *     buffer  : ["data", "averageAmplitude", "averageFrequency"],
- *     standard: ["data", "averageAmplitude", "averageFrequency"],
- *     bass    : ["data", "averageAmplitude", "averageFrequency"],
- *     mid     : ["data", "averageAmplitude", "averageFrequency"],
- *     treble  : ["data", "averageAmplitude", "averageFrequency"],
+ *     buffer  : ["data", "amplitudePulse", "averageAmplitude", "averageFrequency"],
+ *     standard: ["data", "amplitudePulse", "averageAmplitude", "averageFrequency"],
+ *     bass    : ["data", "amplitudePulse", "averageAmplitude", "averageFrequency"],
+ *     mid     : ["data", "amplitudePulse", "averageAmplitude", "averageFrequency"],
+ *     treble  : ["data", "amplitudePulse", "averageAmplitude", "averageFrequency"],
  * });
  * // Returns an object like this...
  * // Check analyser.size for the length of each data array
