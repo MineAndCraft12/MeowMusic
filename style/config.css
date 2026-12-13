@@ -31,7 +31,8 @@
 
 /* Looks like entering a directory */
 .config-link .config-link-button::before {
-    content: "\203A  ";
+    /* Right carat and 2x nbsp */
+    content: "\203A\00A0\00A0";
 }
 
 .config-link-button {

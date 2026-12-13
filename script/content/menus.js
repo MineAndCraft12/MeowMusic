@@ -140,12 +140,12 @@ const musiclibrary = {
         title: "File Extensions",
         type: "select",
 
-        details: "How file extensions (like .mp3) should be displayed on track titles.",
+        details: "Choose when file extensions are displayed on track titles.",
 
         value: preferences.load("library.extensions", 1),
         options: [
             "Never show file extensions",
-            "Only for duplicate titles",
+            "Show on duplicate titles",
             "Always show file extensions"
         ],
         onchange: handleLibraryOption
@@ -155,13 +155,13 @@ const musiclibrary = {
         title: "Shuffle Titles",
         type: "select",
 
-        details: "How track titles should be displayed in Shuffle mode.",
+        details: "Choose how Shuffle mode displays track titles.",
 
         value: preferences.load("library.shuffleTitles", 0),
         options: [
-            "Show track title only",
-            "Show path (Folder / Subfolder / Track)",
-            "Show path (Folder - Subfolder - Track)",
+            "Show title only",
+            "Show path (Folder / Subfolder / Title)",
+            "Show path (Folder - Subfolder - Title)",
         ],
         onchange: handleLibraryOption
     },
@@ -171,6 +171,12 @@ const musiclibrary = {
 /** Options for the scene */
 const visualizerScene = {
     title: "Visualizer Scene",
+
+    related: {
+        title: "Related Menu",
+        type: "menulink",
+        target: "visualizerTheme"
+    },
 
     options: {
         title: "Scene Options",
@@ -191,6 +197,12 @@ const visualizerScene = {
 /** Options for the theme */
 const visualizerTheme = {
     title: "Color Theme",
+
+    related: {
+        title: "Related Menu",
+        type: "menulink",
+        target: "visualizerScene"
+    },
 
     options: {
         title: "Theme Options",
@@ -214,8 +226,10 @@ const audioAnalyser = {
         title: "Level of Detail",
         type: "select",
 
-        details: "Higher settings reveal finer details, but reduce visualizer responsiveness and may degrade performance.<br><br>" +
-            "<i>Setting this to 8x or 16x can break the visualizer or make it very lethargic, and is not recommended.</i>",
+        details: "Higher settings may reveal finer details, but will slow down the audio-to-video response time and may degrade performance.<br><br>" +
+            "This is not a typical \"bigger is better\" graphics setting. " +
+            "In most cases, (1x) Default strikes the best balance between detail and response time.<br><br>" +
+            "<i>(8x) Crazy and (16x) Insane are not recommended, as the visualizer becomes very lethargic and may break.</i>",
 
         value: preferences.load("analyser.bufferExponent", 10) - 8,
         options: [
@@ -232,7 +246,7 @@ const audioAnalyser = {
 };
 
 const help = {
-    title: "Help",
+    title: "Help and Support",
 
     chromeAndroid: {
         title: "Chrome on Android",
@@ -358,38 +372,34 @@ const supportDeveloper = {
 const landing = {
     title: "Settings",
 
-    musicLibrary: {
-        type: "link",
-        target: "musiclibrary"
+    content: {
+        title: "Content",
+        type: "menulinks",
+
+        targets: [
+            "musiclibrary"
+        ]
     },
 
-    visualizerScene: {
-        type: "link",
-        target: "visualizerScene",
-    },
-    
-    visualizerTheme: {
-        type: "link",
-        target: "visualizerTheme"
+    graphics: {
+        title: "Graphics",
+        type: "menulinks",
+
+        targets: [
+            "visualizerScene",
+            "visualizerTheme",
+            "audioAnalyser"
+        ]
     },
 
-    audioAnalyser: {
-        type: "link",
-        target: "audioAnalyser"
-    },
+    information: {
+        title: "Information",
+        type: "menulinks",
 
-    help: {
-        type: "link",
-        target: "help"
-    },
-    
-    about: {
-        type: "link",
-        target: "about"
-    },
-
-    supportDeveloper: {
-        type: "link",
-        target: "supportDeveloper"
+        targets: [
+            "about",
+            "help",
+            "supportDeveloper"
+        ]
     }
 };

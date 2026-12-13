@@ -115,8 +115,30 @@ function show(menuName) {
             
             switch (menu[item].type) {
                 // Link to another menu
-                case "link":
-                    node.appendChild(createMenuLink(menu[item].target));
+                case "menulink":
+                    fieldset = ui.createFieldset(
+                        menu[item].title,
+                        ["config-fieldset"],
+                        []
+                    );
+
+                    fieldset.appendChild(createMenuLink(menu[item].target));
+
+                    node.appendChild(fieldset);
+                    break;
+
+                case "menulinks":
+                    fieldset = ui.createFieldset(
+                        menu[item].title,
+                        ["config-fieldset"],
+                        []
+                    );
+
+                    for (let entry in menu[item].targets) {
+                        fieldset.appendChild(createMenuLink(menu[item].targets[entry]));
+                    }
+
+                    node.appendChild(fieldset);
                     break;
 
                 // Display a set of paragraphs
