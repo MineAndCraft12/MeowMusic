@@ -166,9 +166,16 @@ function setupContent(doNotFrame) {
 
 /** Select a new color theme and initialize it. */
 function setTheme(newTheme) {
-    theme = themes[newTheme];
-    themeStr = newTheme;
     contentDirty = true;
+
+    if (themes[newTheme]) {
+        theme = themes[newTheme];
+        themeStr = newTheme;
+
+    } else {
+        theme = themes.automatic;
+        themeStr = "automatic";
+    }
 }
 
 /**
@@ -177,9 +184,16 @@ function setTheme(newTheme) {
  * TODO: Scenes are not yet implemented.
  */
 function setScene(newScene) {
-    scene = scenes[newScene];
-    sceneStr = newScene;
     contentDirty = true;
+
+    if (scenes[newScene]) {
+        scene = scenes[newScene];
+        sceneStr = newScene;
+
+    } else {
+        scene = scenes.bars;
+        sceneStr = "bars";
+    }
 }
 
 
