@@ -709,7 +709,41 @@ const orbits = {
     theme: themes.rainbow,
 
     options: {
-        // TODO: Create options
+        planetBucket: {
+            title: "Planet",
+            value: preferences.load("scenes.orbits.planetRange", 0),
+            default: 0,
+            choices: [
+                "Bass (Default)",
+                "Mids",
+                "Treble"
+            ]
+        },
+        moonOneBucket: {
+            title: "Moon 1",
+            value: preferences.load("scenes.orbits.moonOneRange", 1),
+            default: 1,
+            choices: [
+                "Bass",
+                "Mids (Default)",
+                "Treble"
+            ]
+        },
+        moonTwoBucket: {
+            title: "Moon 2",
+            value: preferences.load("scenes.orbits.moonTwoRange", 2),
+            default: 2,
+            choices: [
+                "Bass",
+                "Mids",
+                "Treble (Default)"
+            ]
+        },
+        usePerspective: {
+            title: "3D Perspective",
+            value: preferences.load("scenes.orbits.usePerspective", true),
+            default: true
+        }
     },
 
     square: 0,
@@ -718,10 +752,8 @@ const orbits = {
     
     moonSlowdown: 255 * 10 * 1.5,
 
-    // 3D effect is achieved by squashing the moons' vertical projections
-    moon3dEffect: 0.5,
-
-    layers: ["planet", "moonMids", "moonTreb"],
+    layers: ["planet", "moonOne", "moonTwo"],
+    buckets: ["bass", "mid", "treble"],
 
     bodies: {
         planet: {
@@ -740,7 +772,7 @@ const orbits = {
             size: 0
         },
 
-        moonMids: {
+        moonOne: {
             source: "mid",
 
             angle: 0,
@@ -755,12 +787,12 @@ const orbits = {
             frequency: 0,
             size: 0,
 
-            slowdown: 255 * 10, // Speed is normalized between 0 - 1 and reduced one place
+            slowdown: 0,
             direction: -1,
             flipped: false
         },
 
-        moonTreb: {
+        moonTwo: {
             source: "treble",
 
             angle: 0.5, // Treble Moon starts on opposite side
@@ -775,7 +807,7 @@ const orbits = {
             frequency: 0,
             size: 0,
 
-            slowdown: 255 * 10 * 1.5, // Speed is normalized between 0 - 1, reduced one place, and made 50% slower
+            slowdown: 0,
             direction: 1,
             flipped: false
         }
@@ -789,33 +821,64 @@ const orbits = {
             Math.round(canvas.height / 2)
         ];
 
+        this.bodies.planet.source  = this.buckets[this.options.planetBucket .value];
+        this.bodies.moonOne.source = this.buckets[this.options.moonOneBucket.value];
+        this.bodies.moonTwo.source = this.buckets[this.options.moonTwoBucket.value];
+
         // Planet is 1/10 the screen size by default
         this.bodies.planet.radius = this.safezone / 10;
 
         // Moons are 1/4 the planet size by default
-        this.bodies.moonMids.radius = this.bodies.planet.radius / 4;
+        this.bodies.moonOne.radius = this.bodies.planet.radius / 4;
 
         // Moons' orbits are placed 2/3 of the way between the planet and the screen edge
         let planetToEdge = this.safezone / 2 - this.bodies.planet.radius;
-        this.bodies.moonMids.distance = planetToEdge * (2 / 3) + this.bodies.planet.radius;
+        this.bodies.moonOne.distance = planetToEdge * (2 / 3) + this.bodies.planet.radius;
 
         // Planet can expand to 2/3 (inversed) of the distance between itself and the moons
         // Moons can expand to 1/3 (inversed) of the distance between themselves and the planet
-        let expandRoom = this.bodies.moonMids.distance - this.bodies.planet.radius - this.bodies.moonMids.radius;
+        let expandRoom = this.bodies.moonOne.distance - this.bodies.planet.radius - this.bodies.moonOne.radius;
         this.bodies.planet  .expand = expandRoom / (255 * (3 / 2));
-        this.bodies.moonMids.expand = expandRoom / (255 * (3 / 1));
+        this.bodies.moonOne.expand = expandRoom / (255 * (3 / 1));
 
-        // Moons are offset so they don't collide with each other
-        this.bodies.moonMids.offset = this.bodies.moonMids.radius * 2 + this.bodies.moonMids.expand * 255;
+        // 3D Perspective
+        if (this.options.usePerspective.value) {
+            // 3D effect is achieved by squashing the moons' vertical projections
+            this.moon3dEffect = 0.5;
 
-        // Planet can move up and down, up to double the offset distance
-        this.bodies.planet.offset = this.bodies.moonMids.offset * 2;
+            // Moons are offset so they don't collide with each other
+            this.bodies.moonOne.offset = this.bodies.moonOne.radius * 2 + this.bodies.moonOne.expand * 255;
 
-        // Copy Mids Moon properties to Treble Moon
-        this.bodies.moonTreb.radius   = this.bodies.moonMids.radius;
-        this.bodies.moonTreb.distance = this.bodies.moonMids.distance;
-        this.bodies.moonTreb.expand   = this.bodies.moonMids.expand;
-        this.bodies.moonTreb.offset   = this.bodies.moonMids.offset * -1;
+            // Planet can move up and down, up to double the offset distance
+            this.bodies.planet.offset = this.bodies.moonOne.offset * 2;
+
+        // 2D Perspective
+        } else {
+            this.moon3dEffect = 1;
+            this.bodies.moonOne.offset = 0;
+            this.bodies.planet  .offset = 0;
+        }
+
+        // Copy first Moon properties to second Moon
+        this.bodies.moonTwo.radius   = this.bodies.moonOne.radius;
+        this.bodies.moonTwo.distance = this.bodies.moonOne.distance;
+        this.bodies.moonTwo.expand   = this.bodies.moonOne.expand;
+        this.bodies.moonTwo.offset   = this.bodies.moonOne.offset * -1;
+
+        // Mids pulse is relatively low, so its slowdown is weaker to compensate.
+        if (this.bodies.moonOne.source === "mid") {
+            // Speed is normalized between 0 - 1 and reduced one place
+            this.bodies.moonOne.slowdown = 255 * 10;
+        } else {
+            // Speed is normalized between 0 - 1, reduced one place, and made 50% slower
+            this.bodies.moonOne.slowdown = 255 * 10 * 1.5;
+        }
+
+        if (this.bodies.moonTwo.source === "mid") {
+            this.bodies.moonTwo.slowdown = 255 * 10;
+        } else {
+            this.bodies.moonTwo.slowdown = 255 * 10 * 1.5;
+        }
     },
 
     frame: function() {
