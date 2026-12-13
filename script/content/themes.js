@@ -8,6 +8,7 @@ export {
     automatic,
     legacy, meowmusic,
     rainbow,
+    singleColor
 }
 
 
@@ -210,8 +211,8 @@ const rainbow = {
         h2: [[0, 0], [0.5, 360], [0.5, 0], [1, 360]]
     },
 
-    currentLightness: undefined,
-    currentHue: undefined,
+    currentLightness: null,
+    currentHue: null,
 
     setup: function() {
         if (this.options.fade.value === 1) {
@@ -248,3 +249,103 @@ const rainbow = {
         }
     }
 };
+
+const singleColor = {
+    title: "Single Color",
+    name: "singleColor",
+
+    options: {
+        fade: {
+            title: "Fade Style",
+            value: preferences.load("themes.singleColor.fade", 1),
+            default: 1,
+            choices: [
+                "Don't Fade",
+                "Fade to Dim",
+                "Fade to Black"
+            ]
+        },
+        color: {
+            title: "Color",
+            value: preferences.load("themes.singleColor.color", 0),
+            default: 0,
+            choices: [
+                "White",
+                "Red",
+                "Orange",
+                "Yellow",
+                "Chartruese",
+                "Green",
+                "Turquoise",
+                "Cyan",
+                "Cerulean",
+                "Blue",
+                "Purple",
+                "Fuscia",
+                "Magenta"
+            ]
+        }
+    },
+
+    map: {
+        // Amplitude
+        l1: [[0,  7.5], [255,  50]],
+        l2: [[0,  0  ], [255,  50]],
+        l3: [[0, 15  ], [255, 100]],
+        l4: [[0,  0  ], [255, 100]]
+    },
+
+    currentHue: "0",
+    currentSaturation: "0",
+    currentLightness: undefined,
+
+    setup: function() {
+        // White
+        if (this.options.color.value === 0) {
+            this.currentSaturation = "0";
+            this.currentHue = "0";
+
+            if (this.options.fade.value === 1) {
+                this.currentLightness = this.map.l3;
+            } else if (this.options.fade.value === 2) {
+                this.currentLightness = this.map.l4;
+            } else {
+                this.currentLightness = "100";
+            }
+
+        // Saturated
+        } else {
+            this.currentSaturation = "100";
+            this.currentHue = (this.options.color.value - 1) * (360 / (this.options.color.choices.length - 1));
+
+            if (this.options.fade.value === 1) {
+                this.currentLightness = this.map.l1;
+            } else if (this.options.fade.value === 2) {
+                this.currentLightness = this.map.l2;
+            } else {
+                this.currentLightness = "50";
+            }
+        }
+    },
+
+    usesAmplitude: true,
+    usesFrequency: false,
+
+    mix: function(amplitude) {
+        if (this.options.fade.value) {
+            return color.create("hsl", [
+                this.currentHue,
+                this.currentSaturation,
+                color.gradient(this.currentLightness, amplitude),
+                "1"
+            ]);
+        } else {
+            return color.create("hsl", [
+                this.currentHue,
+                this.currentSaturation,
+                this.currentLightness,
+                "1"
+            ]);
+        }
+    }
+}
