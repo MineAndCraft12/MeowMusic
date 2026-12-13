@@ -749,8 +749,12 @@ const orbits = {
     square: 0,
     center: [0, 0],
 
-    
-    moonSlowdown: 255 * 10 * 1.5,
+    // Mids pulse is relatively low, so its slowdown is weaker to compensate.
+    // Speed is normalized between 0 - 1 and reduced one place
+    slowdownMids: 255 * 10,
+
+    // Speed is normalized between 0 - 1, reduced one place, and made 50% slower
+    slowdownOther: 255 * 10 * 1.5,
 
     layers: ["planet", "moonOne", "moonTwo"],
     buckets: ["bass", "mid", "treble"],
@@ -821,7 +825,7 @@ const orbits = {
             Math.round(canvas.height / 2)
         ];
 
-        this.bodies.planet.source  = this.buckets[this.options.planetBucket .value];
+        this.bodies.planet .source = this.buckets[this.options.planetBucket .value];
         this.bodies.moonOne.source = this.buckets[this.options.moonOneBucket.value];
         this.bodies.moonTwo.source = this.buckets[this.options.moonTwoBucket.value];
 
@@ -838,7 +842,7 @@ const orbits = {
         // Planet can expand to 2/3 (inversed) of the distance between itself and the moons
         // Moons can expand to 1/3 (inversed) of the distance between themselves and the planet
         let expandRoom = this.bodies.moonOne.distance - this.bodies.planet.radius - this.bodies.moonOne.radius;
-        this.bodies.planet  .expand = expandRoom / (255 * (3 / 2));
+        this.bodies.planet .expand = expandRoom / (255 * (3 / 2));
         this.bodies.moonOne.expand = expandRoom / (255 * (3 / 1));
 
         // 3D Perspective
@@ -856,7 +860,7 @@ const orbits = {
         } else {
             this.moon3dEffect = 1;
             this.bodies.moonOne.offset = 0;
-            this.bodies.planet  .offset = 0;
+            this.bodies.planet .offset = 0;
         }
 
         // Copy first Moon properties to second Moon
@@ -865,19 +869,16 @@ const orbits = {
         this.bodies.moonTwo.expand   = this.bodies.moonOne.expand;
         this.bodies.moonTwo.offset   = this.bodies.moonOne.offset * -1;
 
-        // Mids pulse is relatively low, so its slowdown is weaker to compensate.
         if (this.bodies.moonOne.source === "mid") {
-            // Speed is normalized between 0 - 1 and reduced one place
-            this.bodies.moonOne.slowdown = 255 * 10;
+            this.bodies.moonOne.slowdown = this.slowdownMids;
         } else {
-            // Speed is normalized between 0 - 1, reduced one place, and made 50% slower
-            this.bodies.moonOne.slowdown = 255 * 10 * 1.5;
+            this.bodies.moonOne.slowdown = this.slowdownOther;
         }
 
         if (this.bodies.moonTwo.source === "mid") {
-            this.bodies.moonTwo.slowdown = 255 * 10;
+            this.bodies.moonTwo.slowdown = this.slowdownMids;
         } else {
-            this.bodies.moonTwo.slowdown = 255 * 10 * 1.5;
+            this.bodies.moonTwo.slowdown = this.slowdownOther;
         }
     },
 
