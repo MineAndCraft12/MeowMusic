@@ -715,7 +715,7 @@ const orbits = {
     square: 0,
     center: [0, 0],
 
-    // Moon speed is normalized between 0 - 1, reduced one place, and made 50% slower
+    
     moonSlowdown: 255 * 10 * 1.5,
 
     // 3D effect is achieved by squashing the moons' vertical projections
@@ -755,7 +755,8 @@ const orbits = {
             frequency: 0,
             size: 0,
 
-            direction: -1, // Mids moon starts in opposite direction
+            slowdown: 255 * 10, // Speed is normalized between 0 - 1 and reduced one place
+            direction: -1,
             flipped: false
         },
 
@@ -774,6 +775,7 @@ const orbits = {
             frequency: 0,
             size: 0,
 
+            slowdown: 255 * 10 * 1.5, // Speed is normalized between 0 - 1, reduced one place, and made 50% slower
             direction: 1,
             flipped: false
         }
@@ -840,7 +842,7 @@ const orbits = {
 
             // Body is a moon
             } else {
-                thisBody.angle += data[source].amplitudePulse / this.moonSlowdown * thisBody.direction;
+                thisBody.angle += data[source].amplitudePulse / thisBody.slowdown * thisBody.direction;
                 thisBody.angle %= 1;
 
                 // Below this pulse it feels relatively "still"
