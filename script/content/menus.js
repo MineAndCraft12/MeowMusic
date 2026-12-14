@@ -106,8 +106,24 @@ function handleContentSelect(event) {
  * @param {Event} event 
  */
 function handleAnalyserLOD(event) {
-    analyser.setBufferExponent(parseInt(event.target.value) + 8);
-    preferences.save("analyser.bufferExponent", parseInt(event.target.value) + 8);
+    let newValue = parseInt(event.target.value) + 8;
+
+    analyser.setBufferExponent(newValue);
+    audioAnalyser.lod.value = newValue;
+    preferences.save("analyser.bufferExponent", newValue);
+}
+
+/**
+ * Event handler for changing Analyser Sensitivity
+ * 
+ * @param {Event} event
+ */
+function handleAnalyserSensitivity(event) {
+    let newValue = parseInt(event.target.value);
+
+    analyser.setSensitivity(newValue);
+    audioAnalyser.sensitivity.value = newValue;
+    preferences.save("analyser.sensitivity", newValue);
 }
 
 /**
@@ -222,6 +238,23 @@ const visualizerTheme = {
 const audioAnalyser = {
     title: "Audio Analyzer",
 
+    sensitivity: {
+        title: "Volume Sensitivity",
+        type: "select",
+
+        details: "Try raising the sensitivity if your music\'s bass doesn\'t reach the maximum peak, " +
+            "or if your music\'s treble is missing or appears weak.<br><br>" +
+            "If your music is already loud enough, raising the sensitivity can cause " +
+            "background noise to interfere with the sounds you actually want to see.",
+
+        value: preferences.load("analyser.sensitivity", 0),
+        options: [
+            "Normal",
+            "Higher"
+        ],
+        onchange: handleAnalyserSensitivity
+    },
+
     lod: {
         title: "Level of Detail",
         type: "select",
@@ -247,6 +280,17 @@ const audioAnalyser = {
 
 const help = {
     title: "Help and Support",
+
+    quietMusic: {
+        title: "Quiet Music",
+        type: "paragraphs",
+        details: [
+            "<b>Weak Visualization:</b> The visualizer can have trouble hearing your music if it\'s not loud enough.",
+            "Workaround 1: Go to Settings -&gt; Audio Analyzer and change the Volume Sensitivity to Higher.",
+            "Workaround 2: Try downloading your music from a primary source such as the artist\'s official download, " +
+                "as certain audio or video platforms can degrade audio quality and volume."
+        ]
+    },
 
     chromeAndroid: {
         title: "Chrome on Android",

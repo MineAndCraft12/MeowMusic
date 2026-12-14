@@ -8,6 +8,7 @@ import * as preferences from "../content/preferences.js";
 export {
     node, registerNode, getData,
     bufferExponent, setBufferExponent,
+    setSensitivity,
     ratio, size
 }
 
@@ -198,10 +199,9 @@ function registerNode(context) {
 
     setBufferExponent(bufferExponent);
 
-    // Most of my music peaks around this range
-    node.maxDecibels = -20;
-    // Most of my music looks like random noise below this range
-    node.minDecibels = -60;
+    setSensitivity(preferences.load("analyser.sensitivity", 0));
+
+    
 
     // Launch the visualizer
     requestAnimationFrame(visualizer.setup);
@@ -211,6 +211,23 @@ function registerNode(context) {
 
 
 // Methods
+
+/**
+ * Sets the volume sensitivity to normal or high.
+ * @param {number} sensitivity - 0 for Normal or 1 for High
+ */
+function setSensitivity(sensitivity) {
+    if (sensitivity) {
+        // My quieter music looks about as loud as normal music around this range
+        node.maxDecibels = -23;
+        node.minDecibels = -65;
+    } else {
+        // Most of my music peaks around this range
+        node.maxDecibels = -20;
+        // Most of my music looks like random noise below this range
+        node.minDecibels = -60;
+    }
+}
 
 /**
  * Sets a new buffer length by raising 2 to a provided power.
