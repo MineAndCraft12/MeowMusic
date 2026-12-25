@@ -669,10 +669,6 @@ const levels = {
     }
 };
 
-
-// The analyser is ready enough now that i think I can make visualizers without changing the analyser anymore
-// Only thing now is circular math in calc. and draw.
-
 const orbs = {
     /*
         Idea: Two orbs which rotate around each other and leave a trail
